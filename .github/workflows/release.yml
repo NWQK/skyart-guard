@@ -25,7 +25,7 @@ jobs:
         run: |
           if ($env:PACKAGE_VERSION -notmatch '^\d+\.\d+\.\d+(-[a-zA-Z0-9.]+)?$') { throw 'Invalid version' }
           ./scripts/Build-Release.ps1 -Version $env:PACKAGE_VERSION
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SkyartGuard-Windows
           path: artifacts/*.zip
