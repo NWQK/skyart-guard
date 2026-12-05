@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SkyartGuard.Core/SkyartGuard.Core.csproj" />
+    <Project Path="src/SkyartGuard.Infrastructure/SkyartGuard.Infrastructure.csproj" />
+    <Project Path="src/SkyartGuard.Service/SkyartGuard.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SkyartGuard.Tests/SkyartGuard.Tests.csproj" />
+  </Folder>
+</Solution>
