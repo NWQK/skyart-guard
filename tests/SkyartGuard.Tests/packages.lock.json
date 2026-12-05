@@ -211,8 +211,8 @@
       },
       "System.Security.Cryptography.ProtectedData": {
         "type": "Transitive",
-        "resolved": "4.5.0",
-        "contentHash": "wLBKzFnDCxP12VL9ANydSYhk59fC4cvOr9ypYQLPnAj48NQIhqnjdD2yhP8yEKyBJEjERWS9DisKL7rX5eU25Q=="
+        "resolved": "11.0.0",
+        "contentHash": "iS9iyAMwLDPFBzTdcREDkzRBYmwy7aENYl7EXxAvnNJNCbl7+UVRgJfWaVLtVjSeDmT3JIItgGODmuAPljXFww=="
       },
       "xunit.abstractions": {
         "type": "Transitive",
@@ -263,23 +263,12 @@
           "Azure.Identity": "[1.21.0, )",
           "MailKit": "[5.0.0, )",
           "Npgsql": "[10.0.4, )",
-          "SkyartGuard.Core": "[1.0.0, )"
+          "SkyartGuard.Core": "[1.0.0, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       }
     },
-    "net10.0/linux-x64": {
-      "System.Security.Cryptography.ProtectedData": {
-        "type": "Transitive",
-        "resolved": "4.5.0",
-        "contentHash": "wLBKzFnDCxP12VL9ANydSYhk59fC4cvOr9ypYQLPnAj48NQIhqnjdD2yhP8yEKyBJEjERWS9DisKL7rX5eU25Q=="
-      }
-    },
-    "net10.0/win-x64": {
-      "System.Security.Cryptography.ProtectedData": {
-        "type": "Transitive",
-        "resolved": "4.5.0",
-        "contentHash": "wLBKzFnDCxP12VL9ANydSYhk59fC4cvOr9ypYQLPnAj48NQIhqnjdD2yhP8yEKyBJEjERWS9DisKL7rX5eU25Q=="
-      }
-    }
+    "net10.0/linux-x64": {},
+    "net10.0/win-x64": {}
   }
 }
