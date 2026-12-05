@@ -23,7 +23,7 @@ jobs:
       SKYART_TEST_DATABASE: Host=localhost;Database=skyart_test;Username=postgres;Password=ci-isolated-password
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - uses: actions/setup-node@v4
