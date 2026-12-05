@@ -15,6 +15,9 @@ export type Incident = {
     updatedAt: string;
     highConfidence: boolean;
     note?: string;
+    assignee?: string;
+    dueAt?: string;
+    assignedAt?: string;
 };
 export type Log = {
     id: string;
@@ -56,7 +59,31 @@ export type Route = {
     backup: boolean;
     includeDetails: boolean;
 };
+export type LicenseSchedule = {
+    id: string;
+    name: string;
+    enabled: boolean;
+    renewalDay: number;
+    recipients: string[];
+    backup: boolean;
+};
+export type DigestSchedule = {
+    id: string;
+    name: string;
+    enabled: boolean;
+    weekly: boolean;
+    weekday: string;
+    hour: number;
+    recipients: string[];
+    userIds: string[];
+    kinds: string[];
+    backup: boolean;
+};
 export type Settings = {
+    licenses: LicenseSchedule[];
+    digests: DigestSchedule[];
+    escalationRecipients: string[];
+    escalationBackup: boolean;
     version: number;
     pollSeconds: number;
     overlapMinutes: number;

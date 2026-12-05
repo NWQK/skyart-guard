@@ -34,6 +34,7 @@ import {
 import { request, time, kinds, levels, statuses } from "./api";
 import type { Incident, Log, Rule, Route, Settings, Dashboard } from "./api";
 import "./styles.css";
+import { Operations, ConnectionCenter } from "./Operations";
 type Auth = {
     authenticated: boolean;
     name?: string;
@@ -48,6 +49,8 @@ const nav = [
     ["logs", "Giriş kayıtları", Activity],
     ["rules", "Tespit kuralları", SlidersHorizontal],
     ["notifications", "Bildirimler", Bell],
+    ["operations", "Özetler ve lisanslar", Clock],
+    ["connections", "Bağlantı testleri", Radio],
     ["audit", "Denetim geçmişi", ScrollText],
     ["system", "Sistem ve güvenlik", Server],
 ] as const;
@@ -65,7 +68,10 @@ function App() {
     async function refresh() {
         try {
             setDashboard(await request("/api/dashboard"));
-            if (admin) setSettings(await request("/api/settings"));
+            if (admin) {
+                const fresh = await request<Settings>("/api/settings");
+                setSettings((previous) => previous ?? fresh);
+            }
         } catch (e) {
             setError((e as Error).message);
         }
@@ -201,6 +207,8 @@ function App() {
                                 ![
                                     "rules",
                                     "notifications",
+                                    "operations",
+                                    "connections",
                                     "audit",
                                     "system",
                                 ].includes(x[0]),
@@ -339,6 +347,10 @@ function App() {
                                             rules: "Tespit eşiklerini, süreleri ve müdahale davranışlarını yapılandırın.",
                                             notifications:
                                                 "Doğru olayları, doğru kişilere ve kanallara ulaştırın.",
+                                            operations:
+                                                "Lisans yenileme hatırlatmaları, yönetici özetleri ve olay sorumluluğu.",
+                                            connections:
+                                                "Veritabanı, Graph ve mail kanallarını doğrulayın.",
                                             audit: "Yapılandırma değişiklikleri ve müdahaleler için işlem izi.",
                                             system: "Toplama sağlığı, veri saklama ve müdahale güvenliği.",
                                         } as Record<string, string>
@@ -364,7 +376,12 @@ function App() {
                                 Şimdi kontrol et
                             </button>
                         )}
-                        {["rules", "notifications", "system"].includes(tab) &&
+                        {[
+                            "rules",
+                            "notifications",
+                            "system",
+                            "operations",
+                        ].includes(tab) &&
                             settings && (
                                 <button
                                     className="button primary"
@@ -391,6 +408,16 @@ function App() {
                     )}
                     {tab === "logs" && (
                         <Logs onError={setError} scope={auth.scope} />
+                    )}
+                    {tab === "operations" && settings && (
+                        <Operations
+                            settings={settings}
+                            update={setSettings}
+                            onError={setError}
+                        />
+                    )}
+                    {tab === "connections" && admin && (
+                        <ConnectionCenter onError={setError} />
                     )}
                     {tab === "rules" && settings && (
                         <Rules settings={settings} update={setSettings} />
@@ -1727,6 +1754,21 @@ function IncidentDrawer({
     changed: () => void;
 }) {
     const [i, setI] = useState(incident),
+        [assignee, setAssignee] = useState(incident.assignee ?? ""),
+        [due, setDue] = useState(
+            incident.dueAt
+                ? new Intl.DateTimeFormat("sv-SE", {
+                      timeZone: "Europe/Istanbul",
+                      year: "numeric",
+                      month: "2-digit",
+                      day: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                  })
+                      .format(new Date(incident.dueAt))
+                      .replace(" ", "T")
+                : "",
+        ),
         [note, setNote] = useState(incident.note ?? ""),
         [status, setStatus] = useState(incident.status),
         [logs, setLogs] = useState<Log[]>([]),
@@ -1743,6 +1785,18 @@ function IncidentDrawer({
         try {
             await request("/api/incidents/" + i.id, "PUT", { status, note });
             setI({ ...i, status, note });
+            changed();
+        } catch (e) {
+            onError((e as Error).message);
+        }
+    }
+    async function assign() {
+        try {
+            await request(`/api/incidents/${i.id}/assignment`, "PUT", {
+                assignee: assignee.trim() || null,
+                dueAt: due ? new Date(due + ":00+03:00").toISOString() : null,
+            });
+            setI(await request<Incident>(`/api/incidents/${i.id}`));
             changed();
         } catch (e) {
             onError((e as Error).message);
@@ -1802,6 +1856,14 @@ function IncidentDrawer({
                         </strong>
                     </div>
                     <div>
+                        <span>Sorumlu / son tarih</span>
+                        <strong>
+                            {i.assignee || "Atanmamış"}
+                            <br />
+                            {i.dueAt ? time(i.dueAt) : "Son tarih yok"}
+                        </strong>
+                    </div>
+                    <div>
                         <span>Kanıt kaydı</span>
                         <strong>{i.count}</strong>
                     </div>
@@ -1812,6 +1874,38 @@ function IncidentDrawer({
                 </div>
                 {analyst && (
                     <section className="drawer-section">
+                        <h3>Sorumlu ve son tarih</h3>
+                        <label>
+                            Sorumlu e-posta adresi
+                            <input
+                                type="email"
+                                value={assignee}
+                                onChange={(e) => setAssignee(e.target.value)}
+                            />
+                        </label>
+                        <label>
+                            Son tarih (Türkiye saati)
+                            <input
+                                type="datetime-local"
+                                value={due}
+                                onChange={(e) => setDue(e.target.value)}
+                            />
+                        </label>
+                        <button
+                            className="button"
+                            onClick={() => void assign()}
+                        >
+                            Atamayı kaydet
+                        </button>
+                        {i.dueAt && (
+                            <p>
+                                {new Date(i.dueAt).getTime() < Date.now() &&
+                                ["Open", "Investigating"].includes(i.status)
+                                    ? "Süre aşıldı · "
+                                    : "Son tarih · "}
+                                {time(i.dueAt)}
+                            </p>
+                        )}
                         <h3>İnceleme</h3>
                         <select
                             aria-label="Olay durumu"

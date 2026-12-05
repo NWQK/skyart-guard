@@ -188,6 +188,12 @@ public sealed class DeliveryWorker(IStore store, INotificationSender sender, Gua
         {
             while (!ct.IsCancellationRequested)
             {
+                if (health.CollectorLeaseAcquired)
+                {
+                    try { await store.Schedule(DateTimeOffset.UtcNow, ct); }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                    catch (Exception ex) when (ex is not OutOfMemoryException) { logger.LogWarning("Scheduled operations failed ({Type}); will retry", ex.GetType().Name); }
+                }
                 if (!options.Demo && health.CollectorLeaseAcquired)
                 foreach (var d in await store.Deliveries(ct))
                 {

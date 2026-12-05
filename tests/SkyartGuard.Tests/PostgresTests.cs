@@ -57,7 +57,7 @@ public class PostgresTests
         var database=new NpgsqlConnectionStringBuilder(cs).Database;
         string quotedDatabase=new NpgsqlCommandBuilder().QuoteIdentifier(database!);
         await using(var c=await owner.OpenConnectionAsync())
-        await using(var q=new NpgsqlCommand($"CREATE ROLE {role} LOGIN PASSWORD 'isolated-test-password-only'; GRANT CONNECT ON DATABASE {quotedDatabase} TO {role}; GRANT USAGE ON SCHEMA public TO {role}; GRANT SELECT ON schema_versions TO {role}; GRANT SELECT,INSERT ON signins,audit TO {role}; GRANT SELECT,INSERT,UPDATE ON configuration,checkpoints,incidents,actions,outbox TO {role}; GRANT EXECUTE ON FUNCTION guard_cleanup(integer,integer) TO {role};",c))
+        await using(var q=new NpgsqlCommand($"CREATE ROLE {role} LOGIN PASSWORD 'isolated-test-password-only'; GRANT CONNECT ON DATABASE {quotedDatabase} TO {role}; GRANT USAGE ON SCHEMA public TO {role}; GRANT SELECT ON schema_versions TO {role}; GRANT SELECT,INSERT ON signins,audit TO {role}; GRANT SELECT,INSERT,UPDATE ON configuration,checkpoints,incidents,actions,outbox,dispatch_keys,license_renewals TO {role}; GRANT EXECUTE ON FUNCTION guard_cleanup(integer,integer) TO {role};",c))
             await q.ExecuteNonQueryAsync();
         try
         {
@@ -69,6 +69,8 @@ public class PostgresTests
             var i=new Incident{Fingerprint="permission-"+tenant,RuleName="permission-test",Severity=Severity.High,FirstSeen=now,LastSeen=now,UpdatedAt=now};
             Assert.True(await store.UpsertIncident(i,30,settings with{Routes=[new(){Name="test",Recipients=["it@example.com"]}]},default));
             await store.UpdateIncident(i.Id,IncidentStatus.Investigating,"test","test",default);
+            await store.AssignIncident(i.Id,new("owner@example.com",DateTimeOffset.UtcNow.AddHours(1)),"test",default);
+            await store.Schedule(DateTimeOffset.UtcNow,default);
             var pending=await store.Deliveries(default);Assert.NotEmpty(pending);
             await store.FinishDelivery(pending.First().Id,true,null,default);
             await store.Cleanup(settings,default);

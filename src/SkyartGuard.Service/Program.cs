@@ -38,12 +38,15 @@ if (args.Contains("--migrate"))
     await using var tx = await c.BeginTransactionAsync();
     await using (var l = new NpgsqlCommand("SELECT pg_advisory_xact_lock(8192319)", c, tx))
         await l.ExecuteNonQueryAsync();
-    using var stream = typeof(PgStore).Assembly.GetManifestResourceStream("SkyartGuard.Infrastructure.001_initial.sql") ?? throw new InvalidOperationException("Migration resource missing.");
-    using var reader = new StreamReader(stream);
-    await using var cmd = new NpgsqlCommand(await reader.ReadToEndAsync(), c, tx);
-    await cmd.ExecuteNonQueryAsync();
+    foreach (var name in new[] { "001_initial.sql", "002_operations.sql" })
+    {
+        using var stream = typeof(PgStore).Assembly.GetManifestResourceStream("SkyartGuard.Infrastructure." + name) ?? throw new InvalidOperationException("Migration resource missing.");
+        using var reader = new StreamReader(stream);
+        await using var cmd = new NpgsqlCommand(await reader.ReadToEndAsync(), c, tx);
+        await cmd.ExecuteNonQueryAsync();
+    }
     await tx.CommitAsync();
-    Console.WriteLine("Schema version 1 ready.");
+    Console.WriteLine("Schema version 2 ready.");
     return;
 }
 string authority = $"https://login.microsoftonline.com/{connection.TenantId}/v2.0";
@@ -59,6 +62,7 @@ builder.Services.AddSingleton<IResponder, GraphResponder>();
 builder.Services.AddSingleton<INotificationSender, NotificationSender>();
 builder.Services.AddSingleton<DetectionEngine>();
 builder.Services.AddSingleton<HealthState>();
+builder.Services.AddSingleton<ConnectionDiagnostics>();
 builder.Services.AddSingleton<ResponseService>();
 builder.Services.AddSingleton<MonitoringWorker>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MonitoringWorker>());
@@ -128,8 +132,16 @@ api.MapGet("/actions", async (HttpContext c, IStore store) => Results.Ok(await s
 api.MapPost("/incidents/{id:guid}/respond", async (Guid id, ResponseInput input, HttpContext c, ResponseService service) => Results.Ok(await service.Execute(id, input.UserId, Actor(c), false, c.RequestAborted))).RequireAuthorization("Admin");
 api.MapPost("/collect", (MonitoringWorker worker) => { worker.Wake(); return Results.Accepted(); }).RequireAuthorization("Admin");
 api.MapGet("/system", (HealthState health, INotificationSender sender) => Results.Ok(new { health = health.Snapshot(connection, sender), connection.Demo, connection.DirectoryAuditEnabled, connection.InboxRulesEnabled, responseConfigured = !string.IsNullOrEmpty(connection.ResponseClientId), mailConfigured = !string.IsNullOrEmpty(connection.SenderMailbox), tenant = connection.TenantId })).RequireAuthorization("Admin");
+api.MapPut("/incidents/{id:guid}/assignment", async (Guid id, Assignment input, HttpContext c, IStore store) => { await store.AssignIncident(id, input, Actor(c), c.RequestAborted); return Results.Ok(); }).RequireAuthorization("Analyze");
+api.MapGet("/licenses/renewals", async (HttpContext c, IStore store) => Results.Ok(await store.Renewals(c.RequestAborted))).RequireAuthorization("Admin");
+api.MapPost("/licenses/{id:guid}/renew", async (Guid id, RenewalInput input, HttpContext c, IStore store) => { await store.MarkRenewed(id, input.Period, Actor(c), c.RequestAborted); return Results.Ok(); }).RequireAuthorization("Admin");
+api.MapPost("/connections/test", async (HttpContext c, ConnectionDiagnostics tests, IStore store) => { var result = await tests.Check(c.RequestAborted); await store.Audit(Actor(c), "connection.test", "system", string.Join("; ", result.Select(x => x.Name + "=" + x.Status)), c.RequestAborted); return Results.Ok(result); }).RequireAuthorization("Admin");
+api.MapPost("/connections/mail", async (MailTestInput input, HttpContext c, ConnectionDiagnostics tests, IStore store) => { await store.Audit(Actor(c), "connection.mail.request", input.Recipient, input.Backup ? "Backup" : "Microsoft", c.RequestAborted); await tests.TestMail(input.Recipient, input.Backup, c.RequestAborted); await store.Audit(Actor(c), "connection.mail.accepted", input.Recipient, "Provider accepted; inbox delivery not verified", c.RequestAborted); return Results.Ok(new { message = "Sağlayıcı gönderimi kabul etti. Gelen kutusunu ayrıca kontrol edin." }); }).RequireAuthorization("Admin");
 var staticPath = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 if (Directory.Exists(staticPath)) { app.UseDefaultFiles(); app.UseStaticFiles(); app.MapFallbackToFile("index.html"); }
 await app.RunAsync();
 public sealed record StatusChange(IncidentStatus Status, string Note);
 public sealed record ResponseInput(string UserId);
+
+public sealed record RenewalInput(string Period);
+public sealed record MailTestInput(string Recipient, bool Backup);

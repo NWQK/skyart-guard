@@ -60,6 +60,12 @@ public sealed class GraphClient : IDisposable
             response = Credential(options.TenantId, options.ResponseClientId, options.ResponseCertificatePath, options.ResponseCertificatePassword);
     }
     static TokenCredential Credential(Guid tenant, string client, string path, string password) => new ClientCertificateCredential(tenant.ToString(), client, X509CertificateLoader.LoadPkcs12FromFile(path, password, X509KeyStorageFlags.EphemeralKeySet));
+    public async Task ProbeIdentity(bool intervention, CancellationToken ct)
+    {
+        var credential = intervention ? response : read;
+        if (credential == null) throw new InvalidOperationException("Identity not configured.");
+        await credential.GetTokenAsync(new TokenRequestContext(["https://graph.microsoft.com/.default"]), ct);
+    }
     public async Task<JsonDocument> Send(HttpMethod method, string path, object? body, CancellationToken ct, bool intervention = false)
     {
         var uri = Uri.TryCreate(path, UriKind.Absolute, out var absolute) ? absolute : new Uri("https://graph.microsoft.com/v1.0/" + path.TrimStart('/'));

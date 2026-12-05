@@ -19,7 +19,7 @@ Uygulama rolüne (rol adı örneği):
 GRANT USAGE ON SCHEMA public TO skyart_guard_app;
 GRANT SELECT ON schema_versions TO skyart_guard_app;
 GRANT SELECT, INSERT ON signins, audit TO skyart_guard_app;
-GRANT SELECT, INSERT, UPDATE ON configuration, checkpoints, incidents, actions, outbox TO skyart_guard_app;
+GRANT SELECT, INSERT, UPDATE ON configuration, checkpoints, incidents, actions, outbox, dispatch_keys, license_renewals TO skyart_guard_app;
 GRANT EXECUTE ON FUNCTION guard_cleanup(integer,integer) TO skyart_guard_app;
 ```
 

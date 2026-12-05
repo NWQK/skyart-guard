@@ -21,6 +21,10 @@ public interface IStore
     Task<IReadOnlyList<Delivery>> Deliveries(CancellationToken ct);
     Task FinishDelivery(Guid id, bool success, string? error, CancellationToken ct);
     Task<object> DeliveryStats(CancellationToken ct);
+    Task AssignIncident(Guid id, Assignment assignment, string actor, CancellationToken ct);
+    Task<IReadOnlyList<LicenseRenewal>> Renewals(CancellationToken ct);
+    Task MarkRenewed(Guid scheduleId, string period, string actor, CancellationToken ct);
+    Task Schedule(DateTimeOffset now, CancellationToken ct);
     Task Cleanup(MonitorSettings settings, CancellationToken ct);
 }
 public interface ILogSource

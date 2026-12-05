@@ -1586,3 +1586,11 @@ select:focus {
         gap: 15px;
     }
 }
+.operations { display:grid; gap:24px; min-width:0; }
+.operations .panel { padding:24px; min-width:0; }
+.operations p { color:var(--muted,#64748b); line-height:1.6; }
+.operation-card { border:1px solid #e2e8f0; border-radius:12px; padding:20px; margin-top:16px; display:grid; gap:12px; min-width:0; }
+.operations label,.drawer-section label { display:grid; gap:6px; font-size:13px; margin:8px 0; }
+.operations input:not([type=checkbox]),.operations select,.drawer-section input { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; background:white; color:#172438; min-width:0; }
+.operations label:has(input[type=checkbox]) { display:flex; align-items:center; gap:8px; }
+.renewal { border-top:1px solid #e2e8f0; padding-top:12px; display:grid; gap:8px; }

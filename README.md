@@ -42,7 +42,7 @@ Yerel demo için `docs/DEVELOPMENT.md` belgesini izleyin. Demo yalnızca Develop
 
 ```powershell
 # Windows dağıtımını yeniden üretir; self-contained .NET runtime dahildir.
-.\scripts\Build-Release.ps1 -Version 1.0.0-rc.1
+.\scripts\Build-Release.ps1 -Version 1.0.0-rc.2
 ```
 
 ## Yapı
@@ -72,3 +72,7 @@ scripts                         Windows kurulum, güncelleme, kaldırma ve watch
 - DPAPI sunucu yöneticisine karşı koruma sağlamaz; yönetici ve servis güvenliği şarttır. Kurulum betikleri/code-signing sertifikasıyla imzalanmamıştır.
 
 Marka logosu şirketin talebiyle [resmi Skyart sitesinden](https://www.skyart.com/) alınmıştır. Kaynak: `https://www.skyart.com/cdn/Delivery/Public/Theme/default/dist/assets/images/logo.svg`.
+
+## Operasyon özellikleri
+
+Bağlantı test merkezi, olay sorumlusu/son tarih ve gecikme bildirimi, kapsamlı günlük/haftalık yönetici özetleri, elle tanımlanan aylık lisans yenileme gününe 7 ve 5 gün kala satın alma hatırlatmaları eklendi. Detaylar ve yükseltme: [operasyon özellikleri](docs/OPERATIONS-FEATURES.md).

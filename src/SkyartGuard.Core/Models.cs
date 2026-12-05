@@ -136,6 +136,10 @@ public sealed record MonitorSettings
     public string[] ProtectedUserIds { get; init; } = [];
     public DetectionRule[] Rules { get; init; } = DefaultRules();
     public NotificationRoute[] Routes { get; init; } = [];
+    public LicenseSchedule[] Licenses { get; init; } = [];
+    public DigestSchedule[] Digests { get; init; } = [];
+    public string[] EscalationRecipients { get; init; } = [];
+    public bool EscalationBackup { get; init; }
     public static DetectionRule[] DefaultRules() => [
      new(){Name="Hesaba yoğun başarısız giriş",Kind=RuleKind.FailedUser},
   new(){Name="Aynı IP'den farklı hesaplar",Kind=RuleKind.PasswordSpray,Threshold=5},
@@ -154,6 +158,19 @@ public sealed record MonitorSettings
             throw new ArgumentException("Saklama veya güvenlik sınırları geçersiz.");
         if (Rules.Length > 100 || Routes.Length > 100 || Rules.Select(x => x.Id).Distinct().Count() != Rules.Length || Routes.Select(x => x.Id).Distinct().Count() != Routes.Length)
             throw new ArgumentException("Kural sayısı veya kimlikleri geçersiz.");
+        if (Licenses.Length > 100 || Digests.Length > 100 || Licenses.Select(x => x.Id).Distinct().Count() != Licenses.Length || Digests.Select(x => x.Id).Distinct().Count() != Digests.Length)
+            throw new ArgumentException("Zamanlama sayısı veya kimlikleri geçersiz.");
+        if (EscalationRecipients.Length > 0) OperationPolicy.Emails(EscalationRecipients);
+        foreach (var l in Licenses)
+        {
+            if (l.Id == Guid.Empty || l.Name.Length is < 1 or > 160 || l.RenewalDay is < 1 or > 31) throw new ArgumentException("Lisans ayarları geçersiz.");
+            OperationPolicy.Emails(l.Recipients);
+        }
+        foreach (var d in Digests)
+        {
+            if (d.Id == Guid.Empty || d.Name.Length is < 1 or > 160 || d.Hour is < 0 or > 23 || !Enum.IsDefined(d.Weekday) || d.UserIds.Length > 500 || d.Kinds.Any(k => !Enum.IsDefined(k))) throw new ArgumentException("Özet ayarları geçersiz.");
+            OperationPolicy.Emails(d.Recipients);
+        }
         foreach (var r in Rules)
         if (!Enum.IsDefined(r.Kind) || !Enum.IsDefined(r.Severity) || !Enum.IsDefined(r.Mode) || !Enum.IsDefined(r.Action) || r.WindowMinutes is < 1 or > 10080 || r.WindowMinutes > RawRetentionDays * 1440 || r.Threshold is < 1 or > 100000 || r.CooldownMinutes is < 1 or > 1440 || r.Name.Length is < 1 or > 160 || r.ExcludedUserIds.Length > 500 || r.IncludedUserIds.Length > 500)
             throw new ArgumentException("Kural ayarları geçersiz.");
@@ -169,6 +186,9 @@ public sealed record MonitorSettings
 }
 public sealed record Incident
 {
+    public string? Assignee { get; init; }
+    public DateTimeOffset? DueAt { get; init; }
+    public DateTimeOffset? AssignedAt { get; init; }
     public Guid Id { get; init; } = Guid.NewGuid();
     public required string Fingerprint
     {

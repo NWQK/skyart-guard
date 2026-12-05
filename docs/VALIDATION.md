@@ -3,9 +3,10 @@
 Bu sürüm Linux geliştirme ortamında .NET SDK 10.0.404, Node 24 ve izole PostgreSQL 18.7 ile kontrol edildi.
 
 - Release derlemesi: başarılı, 0 uyarı / 0 hata.
-- .NET testleri: 20 başarılı. Eşik/zaman/hesap ayrımı, cihaz kimliği eksikliği, scoped bildirim, korunan hesap, acil durdurma, rollback/checkpoint atomikliği, optimistic settings concurrency ve sınırlı DB rolü kontrolleri.
+- .NET testleri: 29 başarılı. Eşik/zaman/hesap ayrımı, cihaz kimliği eksikliği, scoped bildirim, korunan hesap, acil durdurma, rollback/checkpoint atomikliği, optimistic settings concurrency ve sınırlı DB rolü kontrolleri.
 - 50.000 giriş kaydı batch ile saklandı; aynı 50.000 kayıt tekrar gönderildiğinde 0 yeni kayıt yazıldı. Bu bir kapasite/SLA garantisi veya eşzamanlı yük testi değildir.
-- Playwright: 2 senaryo başarılı. Anonim API erişimi, CSRF, yerel demo girişi, kural/bildirim ekranları, ayar kaydı, audit ve mobil taşma kontrolü.
+- Playwright: 3 senaryo başarılı. Anonim API erişimi, CSRF, yerel demo girişi, kural/bildirim ekranları, ayar kaydı, audit ve mobil taşma kontrolü.
+- Yeni operasyon testleri: kısa ay/şubat, yıl geçişi ve Türkiye gece yarısı; günlük/haftalık dönem; scoped özet; kalıcı tekilleştirme; eski hatırlatma iptali; yenilendi beyanı; atama bilgisinin korunması ve gecikme tekilleştirmesi.
 - React TypeScript/Vite production build: başarılı.
 - NuGet transitif ve npm paket taraması: tarama anında bilinen açık bulunmadı.
 - Windows x64 self-contained publish: başarılı.

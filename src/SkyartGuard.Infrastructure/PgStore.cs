@@ -5,7 +5,7 @@ using NpgsqlTypes;
 using SkyartGuard.Core;
 namespace SkyartGuard.Infrastructure;
 
-public sealed class PgStore(NpgsqlDataSource source) : IStore
+public sealed partial class PgStore(NpgsqlDataSource source) : IStore
 {
     static string Json<T>(T value) => JsonSerializer.Serialize(value, JsonDefaults.Options);
     static T Read<T>(string text) => JsonSerializer.Deserialize<T>(text, JsonDefaults.Options)!;
@@ -25,7 +25,7 @@ public sealed class PgStore(NpgsqlDataSource source) : IStore
     {
         await using var c = await source.OpenConnectionAsync(ct);
         await using var cmd = Command(c, "SELECT version FROM schema_versions ORDER BY version DESC LIMIT 1");
-        if (Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) != 1)
+        if (Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) != 2)
             throw new InvalidOperationException("Database migration required.");
         await using var seed = Command(c, "INSERT INTO configuration(id,version,payload) VALUES(1,1,@p::jsonb) ON CONFLICT(id) DO NOTHING", null, ("p", Json(new MonitorSettings())));
         await seed.ExecuteNonQueryAsync(ct);
@@ -170,7 +170,10 @@ public sealed class PgStore(NpgsqlDataSource source) : IStore
             Id = old!.Id,
             FirstSeen = old.FirstSeen,
             Status = old.Status,
-            Note = old.Note
+            Note = old.Note,
+            Assignee = old.Assignee,
+            DueAt = old.DueAt,
+            AssignedAt = old.AssignedAt
         } : candidate;
         bool notify = !merge || candidate.UpdatedAt - old!.UpdatedAt >= TimeSpan.FromMinutes(cooldown) || candidate.Severity > old.Severity;
         // UpdatedAt records last notification time so frequent matching logs cannot postpone notifications forever.
@@ -207,6 +210,11 @@ public sealed class PgStore(NpgsqlDataSource source) : IStore
         };
         await using (var u = Command(c, "UPDATE incidents SET status=@s,payload=@p::jsonb WHERE id=@id", t, ("s", status.ToString()), ("p", Json(item)), ("id", id)))
             await u.ExecuteNonQueryAsync(ct);
+        if (status is IncidentStatus.Resolved or IncidentStatus.FalsePositive)
+        {
+            await using var cancel = Command(c, "UPDATE outbox SET status='Cancelled' WHERE status='Pending' AND event_key LIKE @prefix", t, ("prefix", $"overdue:{id}:%"));
+            await cancel.ExecuteNonQueryAsync(ct);
+        }
         await AddAudit(c, t, actor, "incident.status", id.ToString(), $"{status}: {note}", ct);
         await t.CommitAsync(ct);
     }

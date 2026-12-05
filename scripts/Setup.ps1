@@ -91,7 +91,7 @@ $window.FindName('InstallButton').Add_Click({
 GRANT USAGE ON SCHEMA public TO $appUser;
 GRANT SELECT ON schema_versions TO $appUser;
 GRANT SELECT,INSERT ON signins,audit TO $appUser;
-GRANT SELECT,INSERT,UPDATE ON configuration,checkpoints,incidents,actions,outbox TO $appUser;
+GRANT SELECT,INSERT,UPDATE ON configuration,checkpoints,incidents,actions,outbox,dispatch_keys,license_renewals TO $appUser;
 GRANT EXECUTE ON FUNCTION guard_cleanup(integer,integer) TO $appUser;
 "@;$grants | & (Value 'Psql') -h (Value 'DbHost') -p (Value 'DbPort') -U (Value 'MigrationUser') -d (Value 'Database') -v ON_ERROR_STOP=1;if($LASTEXITCODE-ne 0){throw 'Uygulama tablo izinleri verilemedi.'}}finally{$env:PGPASSWORD=$oldPassword}
   $bytes=[Text.Encoding]::UTF8.GetBytes(($config|ConvertTo-Json -Depth 12));$encrypted=[Security.Cryptography.ProtectedData]::Protect($bytes,[Text.Encoding]::UTF8.GetBytes('SkyartGuard-v1'),[Security.Cryptography.DataProtectionScope]::LocalMachine)
