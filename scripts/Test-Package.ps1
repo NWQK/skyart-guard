@@ -19,5 +19,5 @@ try {
  foreach($name in @('../escape','.. /escape','C:/escape','app/NUL.txt','app/x.','app/x ')){
   $blocked=$false;try{Assert-GuardRelativePath $name}catch{$blocked=$true};if(!$blocked){throw "Unsafe path accepted: $name"}
  }
- 'Package integrity / unsigned rejection / version / path tests passed.' 
+ 'Package integrity / unsigned rejection / version / path tests passed.'
 }finally{Remove-Item $work -Recurse -Force}
