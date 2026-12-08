@@ -27,7 +27,7 @@ jobs:
           ./scripts/Build-Release.ps1 -Version $env:PACKAGE_VERSION
       - shell: pwsh
         run: ./scripts/Test-Package.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SkyartGuard-Windows
           path: artifacts/*.zip
