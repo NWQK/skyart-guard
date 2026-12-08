@@ -64,3 +64,5 @@ public static class OperationPolicy
         i.LastSeen >= from && i.LastSeen < to && (s.Kinds.Length == 0 || s.Kinds.Contains(i.Kind)) &&
         (s.UserIds.Length == 0 || (i.UserIds.Length > 0 && i.UserIds.All(u => s.UserIds.Contains(u, StringComparer.OrdinalIgnoreCase))));
 }
+
+public sealed record DeliveryHistory(Guid Id, Guid IncidentId, string Recipient, bool Backup, string Subject, string Status, int Attempts, DateTimeOffset CreatedAt, DateTimeOffset NextAttempt, DateTimeOffset? SentAt, string? Error);

@@ -37,6 +37,8 @@ jobs:
       - run: dotnet run --project src/SkyartGuard.Service -- --migrate
       - run: dotnet test SkyartGuard.slnx --no-restore
       - run: dotnet build SkyartGuard.slnx -c Release --no-restore
+      - shell: pwsh
+        run: ./scripts/Test-Package.ps1
       - run: npm audit --prefix web
       - run: dotnet list SkyartGuard.slnx package --vulnerable --include-transitive --format json > vulnerability-report.json
       - run: python3 -c "import json; d=json.load(open('vulnerability-report.json')); assert not any(f.get('topLevelPackages') or f.get('transitivePackages') for p in d.get('projects',[]) for f in p.get('frameworks',[]))"

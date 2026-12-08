@@ -152,8 +152,7 @@ public sealed class MonitoringWorker(IStore store, ILogSource source, NpgsqlData
     async Task Detect(MonitorSettings settings, CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
-        var minutes = Math.Max(settings.DeviceBaselineDays * 1440, settings.Rules.Select(r => r.WindowMinutes).DefaultIfEmpty(10).Max());
-        var history = await store.History(now.AddMinutes(-minutes), ct);
+        var history = await store.DetectionHistory(connection.TenantId, settings, now, ct);
         foreach (var i in engine.Detect(history.Where(l => l.TenantId == connection.TenantId).ToArray(), settings, now))
         {
             var rule = settings.Rules.Single(r => r.Id == i.RuleId);
@@ -199,6 +198,7 @@ public sealed class DeliveryWorker(IStore store, INotificationSender sender, Gua
                 {
                     try
                     {
+                        if (!await store.DeliveryPending(d.Id, ct)) continue;
                         await sender.Send(d, ct);
                         await store.FinishDelivery(d.Id, true, null, ct);
                     }

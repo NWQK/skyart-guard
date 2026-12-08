@@ -8,6 +8,9 @@ public interface IStore
     Task<DateTimeOffset?> Checkpoint(string stream, CancellationToken ct);
     Task<int> SaveBatch(string stream, DateTimeOffset through, IReadOnlyList<SignInLog> logs, CancellationToken ct);
     Task<IReadOnlyList<SignInLog>> History(DateTimeOffset from, CancellationToken ct);
+    Task<IReadOnlyList<SignInLog>> DetectionHistory(Guid tenant, MonitorSettings settings, DateTimeOffset now, CancellationToken ct);
+    Task<Page<DeliveryHistory>> DeliveryHistory(int page, int size, string? status, string? recipient, bool? backup, CancellationToken ct);
+    Task<bool> DeliveryPending(Guid id, CancellationToken ct);
     Task<Page<SignInLog>> Logs(int page, int size, string? user, CancellationToken ct);
     Task<Page<Incident>> Incidents(int page, int size, IncidentStatus? status, CancellationToken ct);
     Task<Incident?> Incident(Guid id, CancellationToken ct);

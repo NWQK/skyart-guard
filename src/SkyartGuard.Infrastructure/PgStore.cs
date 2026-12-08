@@ -25,7 +25,7 @@ public sealed partial class PgStore(NpgsqlDataSource source) : IStore
     {
         await using var c = await source.OpenConnectionAsync(ct);
         await using var cmd = Command(c, "SELECT version FROM schema_versions ORDER BY version DESC LIMIT 1");
-        if (Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) != 2)
+        if (Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) != 3)
             throw new InvalidOperationException("Database migration required.");
         await using var seed = Command(c, "INSERT INTO configuration(id,version,payload) VALUES(1,1,@p::jsonb) ON CONFLICT(id) DO NOTHING", null, ("p", Json(new MonitorSettings())));
         await seed.ExecuteNonQueryAsync(ct);
@@ -49,6 +49,12 @@ public sealed partial class PgStore(NpgsqlDataSource source) : IStore
             var v = await r.ExecuteScalarAsync(ct);
             if ((v == null ? 1 : Convert.ToInt32(v)) != settings.Version)
                 return false;
+        }
+        await using (var l = Command(c, "SELECT pg_advisory_xact_lock(8192323)", t)) await l.ExecuteNonQueryAsync(ct);
+        if (!settings.LicenseMonitoringEnabled)
+        {
+            await using var pause = Command(c, "UPDATE outbox SET status='Paused',updated_at=now() WHERE status='Pending' AND event_key LIKE 'license:%'", t);
+            await pause.ExecuteNonQueryAsync(ct);
         }
         var next = settings with
         {
@@ -287,7 +293,7 @@ public sealed partial class PgStore(NpgsqlDataSource source) : IStore
     public async Task FinishDelivery(Guid id, bool success, string? error, CancellationToken ct)
     {
         await using var c = await source.OpenConnectionAsync(ct);
-        await using var q = Command(c, "UPDATE outbox SET attempts=attempts+1,status=CASE WHEN @ok THEN 'Sent' WHEN attempts>=7 THEN 'Failed' ELSE 'Pending' END,error=@err,next_attempt=now()+least(3600,power(2,attempts+1)*30)*interval '1 second' WHERE id=@id", null, ("ok", success), ("err", (object?)error ?? DBNull.Value), ("id", id));
+        await using var q = Command(c, "UPDATE outbox SET updated_at=now(),sent_at=CASE WHEN @ok THEN now() ELSE sent_at END,attempts=attempts+1,status=CASE WHEN @ok THEN 'Sent' WHEN attempts>=7 THEN 'Failed' ELSE 'Pending' END,error=@err,next_attempt=now()+least(3600,power(2,attempts+1)*30)*interval '1 second' WHERE id=@id", null, ("ok", success), ("err", (object?)error ?? DBNull.Value), ("id", id));
         await q.ExecuteNonQueryAsync(ct);
     }
     public async Task<object> DeliveryStats(CancellationToken ct)

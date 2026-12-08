@@ -7,6 +7,7 @@ public sealed class DetectionEngine
     public IReadOnlyList<Incident> Detect(IReadOnlyList<SignInLog> history, MonitorSettings settings, DateTimeOffset now)
     {
         var output = new List<Incident>();
+        var successfulByUser = history.Where(x => x.Successful && x.UserId != null).GroupBy(x => x.UserId!).ToDictionary(g => g.Key, g => g.ToArray());
         foreach (var rule in settings.Rules.Where(r => r.Enabled))
         {
             var records = history.Where(x => x.OccurredAt <= now && x.OccurredAt >= now.AddMinutes(-rule.WindowMinutes) && (rule.IncludedUserIds.Length == 0 || rule.IncludedUserIds.Contains(x.UserId ?? "", StringComparer.OrdinalIgnoreCase)) && !rule.ExcludedUserIds.Contains(x.UserId ?? "", StringComparer.OrdinalIgnoreCase)).ToArray();
@@ -71,7 +72,7 @@ public sealed class DetectionEngine
                     foreach (var g in records.Where(x => x.Successful && x.UserId != null && !string.IsNullOrWhiteSpace(x.DeviceId)).GroupBy(x => (x.UserId, x.DeviceId)))
                     {
                         var first = g.MinBy(x => x.OccurredAt)!;
-                        var older = history.Where(x => x.Successful && x.UserId == first.UserId && x.OccurredAt < first.OccurredAt && x.OccurredAt >= first.OccurredAt.AddDays(-settings.DeviceBaselineDays)).ToArray();
+                        var older = successfulByUser.GetValueOrDefault(first.UserId!, []).Where(x => x.OccurredAt < first.OccurredAt && x.OccurredAt >= first.OccurredAt.AddDays(-settings.DeviceBaselineDays)).ToArray();
                         if (older.Any(x => !string.IsNullOrWhiteSpace(x.DeviceId)) && !older.Any(x => x.DeviceId == first.DeviceId))
                             Add($"{first.UserId}:{first.DeviceId}", g, $"{first.UserName}: geçmiş {settings.DeviceBaselineDays} günlük kayıtlarında görülmeyen cihaz. Cihaz otomatik olarak güvenilir ilan edilmez.");
                     }

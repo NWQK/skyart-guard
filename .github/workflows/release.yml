@@ -4,7 +4,7 @@ on:
     inputs:
       version:
         description: Package version
-        default: 1.0.0-rc.2
+        default: 1.0.0-rc.3
         required: true
 permissions:
   contents: read
@@ -25,6 +25,8 @@ jobs:
         run: |
           if ($env:PACKAGE_VERSION -notmatch '^\d+\.\d+\.\d+(-[a-zA-Z0-9.]+)?$') { throw 'Invalid version' }
           ./scripts/Build-Release.ps1 -Version $env:PACKAGE_VERSION
+      - shell: pwsh
+        run: ./scripts/Test-Package.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: SkyartGuard-Windows

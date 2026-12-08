@@ -54,7 +54,7 @@ public sealed partial class PgStore
             if (await q.ExecuteScalarAsync(ct) is not string s || !Read<MonitorSettings>(s).Licenses.Any(l => l.Id == scheduleId)) throw new KeyNotFoundException();
         }
         await using (var q = Command(c, "INSERT INTO license_renewals VALUES(@id,@p,now(),@actor) ON CONFLICT DO NOTHING", t, ("id", scheduleId), ("p", period), ("actor", actor))) await q.ExecuteNonQueryAsync(ct);
-        await using (var q = Command(c, "UPDATE outbox SET status='Cancelled' WHERE status='Pending' AND event_key LIKE @prefix", t, ("prefix", $"license:{scheduleId}:{period}:%"))) await q.ExecuteNonQueryAsync(ct);
+        await using (var q = Command(c, "UPDATE outbox SET status='Cancelled' WHERE status IN ('Pending','Paused') AND event_key LIKE @prefix", t, ("prefix", $"license:{scheduleId}:{period}:%"))) await q.ExecuteNonQueryAsync(ct);
         await AddAudit(c, t, actor, "license.renewed", scheduleId.ToString(), period + "; manual declaration, not partner verification", ct);
         await t.CommitAsync(ct);
     }
@@ -65,16 +65,17 @@ public sealed partial class PgStore
         await using (var l = Command(c, "SELECT pg_advisory_xact_lock(8192323)", t)) await l.ExecuteNonQueryAsync(ct);
         MonitorSettings settings;
         await using (var q = Command(c, "SELECT payload::text FROM configuration WHERE id=1", t)) settings = Read<MonitorSettings>((string)(await q.ExecuteScalarAsync(ct))!);
-        foreach (var s in settings.Licenses.Where(x => x.Enabled))
+        foreach (var s in settings.Licenses.Where(x => settings.LicenseMonitoringEnabled && x.Enabled))
         foreach (var due in OperationPolicy.LicenseDue(s, now))
         {
             await using var q = Command(c, "SELECT 1 FROM license_renewals WHERE schedule_id=@id AND period=@p", t, ("id", s.Id), ("p", due.Period));
             if (await q.ExecuteScalarAsync(ct) != null) continue;
             if (due.Threshold == 5)
             {
-                await using var cancel = Command(c, "UPDATE outbox SET status='Cancelled' WHERE status='Pending' AND event_key=@key", t, ("key", $"license:{s.Id}:{due.Period}:7"));
+                await using var cancel = Command(c, "UPDATE outbox SET status='Cancelled' WHERE status IN ('Pending','Paused') AND event_key=@key", t, ("key", $"license:{s.Id}:{due.Period}:7"));
                 await cancel.ExecuteNonQueryAsync(ct);
             }
+            await using (var resume = Command(c, "UPDATE outbox SET status='Pending',updated_at=now() WHERE status='Paused' AND event_key=@key", t, ("key", $"license:{s.Id}:{due.Period}:{due.Threshold}"))) await resume.ExecuteNonQueryAsync(ct);
             int days = (due.Date - OperationPolicy.Local(now).Date).Days;
             foreach (var recipient in s.Recipients.Distinct(StringComparer.OrdinalIgnoreCase))
                 await Enqueue(c, t, new($"license:{s.Id}:{due.Period}:{due.Threshold}", recipient, s.Backup, $"Skyart Guard · {s.Name} yenileme hatırlatması", $"{s.Name} için girilen aylık yenileme tarihi: {due.Date:dd.MM.yyyy}. Kalan süre: {days} gün. Partnerinizle yenilemeyi kontrol edin. Tarih elle tanımlanmıştır; ödeme veya gerçek lisans süresi Microsoft üzerinden doğrulanmamıştır."), ct);
@@ -90,7 +91,7 @@ public sealed partial class PgStore
                 if (await exists.ExecuteScalarAsync(ct) == null) needed = true;
             }
             if (!needed) continue;
-            await using (var cancel = Command(c, "UPDATE outbox SET status='Cancelled' WHERE status='Pending' AND event_key LIKE @prefix AND event_key<>@key", t, ("prefix", $"digest:{s.Id}:%"), ("key", key))) await cancel.ExecuteNonQueryAsync(ct);
+            await using (var cancel = Command(c, "UPDATE outbox SET status='Cancelled' WHERE status IN ('Pending','Paused') AND event_key LIKE @prefix AND event_key<>@key", t, ("prefix", $"digest:{s.Id}:%"), ("key", key))) await cancel.ExecuteNonQueryAsync(ct);
             var items = new List<Incident>();
             await using (var q = Command(c, "SELECT payload::text FROM incidents WHERE last_seen>=@from AND last_seen<@to", t, ("from", window.From), ("to", window.To)))
             await using (var r = await q.ExecuteReaderAsync(ct))

@@ -57,7 +57,7 @@ public class OperationTests
         var today = OperationPolicy.Local(DateTimeOffset.UtcNow).Date;
         var dueDate = today.AddDays(5);
         var license = new LicenseSchedule { RenewalDay = dueDate.Day, Recipients = ["purchase@example.com"] };
-        var settings = original with { Licenses = [license], Digests = [], EscalationRecipients = ["escalation@example.com"] };
+        var settings = original with { LicenseMonitoringEnabled = true, Licenses = [license], Digests = [], EscalationRecipients = ["escalation@example.com"] };
         Assert.True(await store.SaveSettings(settings, "test", default));
         try
         {

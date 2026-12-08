@@ -34,6 +34,7 @@ import {
 import { request, time, kinds, levels, statuses } from "./api";
 import type { Incident, Log, Rule, Route, Settings, Dashboard } from "./api";
 import "./styles.css";
+import { Deliveries } from "./Deliveries";
 import { Operations, ConnectionCenter } from "./Operations";
 type Auth = {
     authenticated: boolean;
@@ -49,6 +50,7 @@ const nav = [
     ["logs", "Giriş kayıtları", Activity],
     ["rules", "Tespit kuralları", SlidersHorizontal],
     ["notifications", "Bildirimler", Bell],
+    ["deliveries", "Bildirim teslimatları", Mail],
     ["operations", "Özetler ve lisanslar", Clock],
     ["connections", "Bağlantı testleri", Radio],
     ["audit", "Denetim geçmişi", ScrollText],
@@ -62,15 +64,44 @@ function App() {
         [notice, setNotice] = useState(""),
         [dashboard, setDashboard] = useState<Dashboard | null>(null),
         [settings, setSettings] = useState<Settings | null>(null),
+        [savedSettings, setSavedSettings] = useState<Settings | null>(null),
         [selected, setSelected] = useState<Incident | null>(null),
         [busy, setBusy] = useState(false);
     const admin = auth?.roles.includes("Skyart.Admin") ?? false;
+    const settingsRef = React.useRef(settings);
+    const savedRef = React.useRef(savedSettings);
+    settingsRef.current = settings;
+    savedRef.current = savedSettings;
+    const dirty =
+        settings != null &&
+        savedSettings != null &&
+        JSON.stringify(settings) !== JSON.stringify(savedSettings);
+    const dirtyRef = React.useRef(dirty);
+    dirtyRef.current = dirty;
+    useEffect(() => {
+        const leave = (e: BeforeUnloadEvent) => {
+            if (dirtyRef.current) {
+                e.preventDefault();
+                e.returnValue = "";
+            }
+        };
+        window.addEventListener("beforeunload", leave);
+        return () => window.removeEventListener("beforeunload", leave);
+    }, []);
     async function refresh() {
         try {
             setDashboard(await request("/api/dashboard"));
             if (admin) {
                 const fresh = await request<Settings>("/api/settings");
-                setSettings((previous) => previous ?? fresh);
+                const hasDraft =
+                    settingsRef.current &&
+                    savedRef.current &&
+                    JSON.stringify(settingsRef.current) !==
+                        JSON.stringify(savedRef.current);
+                if (!hasDraft) {
+                    setSettings(fresh);
+                    setSavedSettings(fresh);
+                }
             }
         } catch (e) {
             setError((e as Error).message);
@@ -96,7 +127,14 @@ function App() {
         setBusy(true);
         try {
             const next = await request<Settings>("/api/settings", "PUT", s);
-            setSettings(next);
+            setSettings((current) =>
+                JSON.stringify(current) === JSON.stringify(s)
+                    ? next
+                    : current
+                      ? { ...current, version: next.version }
+                      : next,
+            );
+            setSavedSettings(next);
             setNotice("Ayarlar kaydedildi. Sonraki toplama turunda uygulanır.");
             setError("");
         } catch (e) {
@@ -207,6 +245,7 @@ function App() {
                                 ![
                                     "rules",
                                     "notifications",
+                                    "deliveries",
                                     "operations",
                                     "connections",
                                     "audit",
@@ -218,6 +257,13 @@ function App() {
                                 key={key}
                                 className={tab === key ? "active" : ""}
                                 onClick={() => {
+                                    if (
+                                        dirty &&
+                                        !confirm(
+                                            "Kaydedilmemiş değişiklikler var. Taslağınız korunarak diğer ekrana geçilsin mi?",
+                                        )
+                                    )
+                                        return;
                                     setTab(key);
                                     setMobile(false);
                                 }}
@@ -270,6 +316,13 @@ function App() {
                         <button
                             title="Çıkış"
                             onClick={async () => {
+                                if (
+                                    dirty &&
+                                    !confirm(
+                                        "Kaydedilmemiş değişiklikler var. Çıkış yapılsın mı?",
+                                    )
+                                )
+                                    return;
                                 await request("/auth/logout", "POST");
                                 location.reload();
                             }}
@@ -312,6 +365,48 @@ function App() {
                             müdahaleleri dış sisteme gönderilmez.
                         </div>
                     )}
+                    {dirty && (
+                        <div className="draft-banner" role="status">
+                            Kaydedilmemiş ayar değişiklikleri var. Otomatik
+                            yenileme taslağınızı değiştirmez.
+                            <button
+                                className="button secondary"
+                                onClick={() => {
+                                    if (
+                                        confirm(
+                                            "Kaydedilmemiş değişiklikler silinsin mi?",
+                                        )
+                                    )
+                                        setSettings(savedSettings);
+                                }}
+                            >
+                                Değişiklikleri geri al
+                            </button>
+                            <button
+                                className="button secondary"
+                                onClick={async () => {
+                                    if (
+                                        confirm(
+                                            "Taslak silinip sunucudaki son ayarlar yüklensin mi?",
+                                        )
+                                    ) {
+                                        try {
+                                            const latest =
+                                                await request<Settings>(
+                                                    "/api/settings",
+                                                );
+                                            setSettings(latest);
+                                            setSavedSettings(latest);
+                                        } catch (e) {
+                                            setError((e as Error).message);
+                                        }
+                                    }
+                                }}
+                            >
+                                Sunucudan yeniden yükle
+                            </button>
+                        </div>
+                    )}
                     {error && (
                         <div className="error toast" role="alert">
                             {error}
@@ -347,6 +442,8 @@ function App() {
                                             rules: "Tespit eşiklerini, süreleri ve müdahale davranışlarını yapılandırın.",
                                             notifications:
                                                 "Doğru olayları, doğru kişilere ve kanallara ulaştırın.",
+                                            deliveries:
+                                                "Bekleyen, gönderilen ve başarısız bildirimlerin teslimat geçmişi.",
                                             operations:
                                                 "Lisans yenileme hatırlatmaları, yönetici özetleri ve olay sorumluluğu.",
                                             connections:
@@ -408,6 +505,9 @@ function App() {
                     )}
                     {tab === "logs" && (
                         <Logs onError={setError} scope={auth.scope} />
+                    )}
+                    {tab === "deliveries" && admin && (
+                        <Deliveries onError={setError} />
                     )}
                     {tab === "operations" && settings && (
                         <Operations

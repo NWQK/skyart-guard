@@ -38,7 +38,7 @@ if (args.Contains("--migrate"))
     await using var tx = await c.BeginTransactionAsync();
     await using (var l = new NpgsqlCommand("SELECT pg_advisory_xact_lock(8192319)", c, tx))
         await l.ExecuteNonQueryAsync();
-    foreach (var name in new[] { "001_initial.sql", "002_operations.sql" })
+    foreach (var name in new[] { "001_initial.sql", "002_operations.sql", "003_delivery_performance.sql" })
     {
         using var stream = typeof(PgStore).Assembly.GetManifestResourceStream("SkyartGuard.Infrastructure." + name) ?? throw new InvalidOperationException("Migration resource missing.");
         using var reader = new StreamReader(stream);
@@ -46,7 +46,7 @@ if (args.Contains("--migrate"))
         await cmd.ExecuteNonQueryAsync();
     }
     await tx.CommitAsync();
-    Console.WriteLine("Schema version 2 ready.");
+    Console.WriteLine("Schema version 3 ready.");
     return;
 }
 string authority = $"https://login.microsoftonline.com/{connection.TenantId}/v2.0";
@@ -127,6 +127,7 @@ api.MapPut("/incidents/{id:guid}", async (Guid id, StatusChange input, HttpConte
 api.MapGet("/logs", async (HttpContext c, IStore store, int page = 1, int size = 25, string? user = null) => { if (user?.Length > 320) throw new ArgumentException("Arama çok uzun."); var scope = Scope(c); if (scope != null && (user == null || !scope.Contains(user, StringComparer.OrdinalIgnoreCase))) return Results.Forbid(); return Results.Ok(await store.Logs(Math.Clamp(page, 1, 10000), Math.Clamp(size, 1, 100), user, c.RequestAborted)); });
 api.MapGet("/settings", async (HttpContext c, IStore store) => Results.Ok(await store.Settings(c.RequestAborted))).RequireAuthorization("Admin");
 api.MapPut("/settings", async (MonitorSettings input, HttpContext c, IStore store) => { if (!await store.SaveSettings(input, Actor(c), c.RequestAborted)) return Results.Conflict(new { error = "Ayarlar başka bir oturumda değişti. Yenileyin." }); return Results.Ok(await store.Settings(c.RequestAborted)); }).RequireAuthorization("Admin");
+api.MapGet("/deliveries", async (HttpContext c, IStore store, int page=1, int size=25, string? status=null, string? recipient=null, bool? backup=null) => Results.Ok(await store.DeliveryHistory(Math.Clamp(page,1,10000), Math.Clamp(size,1,100), status, recipient, backup, c.RequestAborted))).RequireAuthorization("Admin");
 api.MapGet("/audit", async (HttpContext c, IStore store) => Results.Ok(await store.AuditLog(c.RequestAborted))).RequireAuthorization("Admin");
 api.MapGet("/actions", async (HttpContext c, IStore store) => Results.Ok(await store.Actions(c.RequestAborted))).RequireAuthorization("Admin");
 api.MapPost("/incidents/{id:guid}/respond", async (Guid id, ResponseInput input, HttpContext c, ResponseService service) => Results.Ok(await service.Execute(id, input.UserId, Actor(c), false, c.RequestAborted))).RequireAuthorization("Admin");

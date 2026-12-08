@@ -1,11 +1,21 @@
 #requires -RunAsAdministrator
 [CmdletBinding()]
-param([string]$InstallPath = "$env:ProgramFiles\SkyartGuard")
+param([string]$InstallPath = "$env:ProgramFiles\SkyartGuard",[string]$TrustedPublisherThumbprint)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, System.Security
 Add-Type -AssemblyName System.Windows.Forms
 $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root 'app'
+. (Join-Path $PSScriptRoot 'Verify-Package.ps1')
+$trustFile=Join-Path $env:ProgramData 'SkyartGuard\trusted-publisher.txt'
+if(Test-Path $trustFile){$TrustedPublisherThumbprint=(Get-Content $trustFile -Raw).Trim()}
+$packageInfo=Test-GuardPackage -Root $root -RequireSignature:([bool]$TrustedPublisherThumbprint) -TrustedThumbprint $TrustedPublisherThumbprint
+$installedState=Join-Path $InstallPath 'installed-release.json'
+if(Test-Path $installedState){
+ $installed=Get-Content $installedState -Raw|ConvertFrom-Json
+ if((Compare-GuardVersion $packageInfo.Version $installed.version)-lt 0-or$packageInfo.SchemaVersion-lt$installed.databaseSchema){throw 'Eski uygulama/şema kurulumu reddedildi.'}
+}
+if(!$packageInfo.Authenticated){Write-Warning 'İmzasız geliştirme paketi. SHA256 bütünlüğü kontrol edildi; yayıncı kimliği doğrulanmadı.'}
 if (!(Test-Path (Join-Path $payload 'SkyartGuard.Service.exe'))) { throw 'app\SkyartGuard.Service.exe bulunamadı. Önce Windows paketini indirin veya Build-Release.ps1 çalıştırın.' }
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Skyart Guard · Kurulum" Width="820" Height="780" WindowStartupLocation="CenterScreen" Background="#F5F7FA">
@@ -75,14 +85,26 @@ $window.FindName('InstallButton').Add_Click({
   # Verify migration connection without placing the password on the command line.
   $oldPassword=$env:PGPASSWORD
   try{$env:PGPASSWORD=Value 'MigrationPassword'; & (Value 'Psql') -h (Value 'DbHost') -p (Value 'DbPort') -U (Value 'MigrationUser') -d (Value 'Database') -v ON_ERROR_STOP=1 -c 'SELECT 1;' | Out-Null;if($LASTEXITCODE-ne 0){throw 'Migration bağlantısı başarısız.'}}finally{$env:PGPASSWORD=$oldPassword}
-  if(Get-Service SkyartGuard -ErrorAction SilentlyContinue){Stop-Service SkyartGuard -Force}
+  $parsedTenant=[Guid]::Empty
+  if(![Guid]::TryParse((Value 'TenantId'),[ref]$parsedTenant)){throw 'Tenant kimliği GUID olmalı.'}
+  if(Get-Service SkyartGuard -ErrorAction SilentlyContinue){
+   $backup=Join-Path $data ('updates\setup-backup-'+[Guid]::NewGuid().ToString('N'))
+   New-Item -ItemType Directory -Force $backup|Out-Null
+   & icacls.exe $backup /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'|Out-Null
+   if($LASTEXITCODE-ne 0){throw 'Yedek dizini korunamadı.'}
+   Copy-Item $InstallPath (Join-Path $backup 'app') -Recurse
+   Get-ChildItem $data -File|Where-Object{$_.Name-eq 'config.dpapi'-or$_.Extension-eq '.pfx'}|Copy-Item -Destination $backup
+   Write-Output "Önceki dosya/yapılandırma yedeği: $backup. PostgreSQL yedeği ayrıca gereklidir."
+   Stop-Service SkyartGuard -Force
+  }
   New-Item -ItemType Directory -Force $InstallPath|Out-Null;Copy-Item "$payload\*" $InstallPath -Recurse -Force
+  Copy-Item (Join-Path $root 'scripts'),(Join-Path $root 'docs') $InstallPath -Recurse -Force
+  @{version=$packageInfo.Version;databaseSchema=$packageInfo.SchemaVersion}|ConvertTo-Json|Set-Content (Join-Path $InstallPath 'installed-release.json') -Encoding UTF8
   Copy-Item (Value 'TlsPath') (Join-Path $data 'panel.pfx') -Force
   $graphPath='';if(Value 'CertificatePath'){Copy-Item (Value 'CertificatePath') (Join-Path $data 'graph.pfx') -Force;$graphPath=Join-Path $data 'graph.pfx'}
   $responsePath='';if(Value 'ResponseCertificatePath'){Copy-Item (Value 'ResponseCertificatePath') (Join-Path $data 'response.pfx') -Force;$responsePath=Join-Path $data 'response.pfx'}
   $config=@{Guard=@{Database=$appCs;Demo=$false;TenantId=(Value 'TenantId');ClientId=(Value 'ClientId');CertificatePath=$graphPath;CertificatePassword=(Value 'CertificatePassword');ResponseClientId=(Value 'ResponseClientId');ResponseCertificatePath=$responsePath;ResponseCertificatePassword=(Value 'ResponseCertificatePassword');SenderMailbox=(Value 'SenderMailbox');DirectoryAuditEnabled=$true;InboxRulesEnabled=$false;MailboxIds=@();BackupSmtpHost=(Value 'SmtpHost');BackupSmtpPort=[int](Value 'SmtpPort');BackupSmtpUser=(Value 'SmtpUser');BackupSmtpPassword=(Value 'SmtpPassword');BackupSender=(Value 'SmtpSender')};Entra=@{ClientId=(Value 'WebClientId');ClientSecret=(Value 'WebSecret')};Kestrel=@{Endpoints=@{Https=@{Url="https://0.0.0.0:$port";Certificate=@{Path=(Join-Path $data 'panel.pfx');Password=(Value 'TlsPassword')}}}};AllowedHosts=(Value 'Hostname');DataProtection=@{Path=(Join-Path $data 'keys')};BackupOpsRecipients=@((Value 'OpsRecipients').Split(',')|ForEach-Object{$_.Trim()}|Where-Object{$_})}
-  $parsedTenant=[Guid]::Empty
-  if(![Guid]::TryParse((Value 'TenantId'),[ref]$parsedTenant)){throw 'Tenant kimliği GUID olmalı.'}
+
   $exe=Join-Path $InstallPath 'SkyartGuard.Service.exe'
   $oldDb=$env:Guard__Database;$oldMigration=$env:SKYART_MIGRATION_DATABASE;$oldTenant=$env:Guard__TenantId
   try{$env:Guard__Database=$migrationCs;$env:SKYART_MIGRATION_DATABASE=$migrationCs;$env:Guard__TenantId=Value 'TenantId';& $exe --migrate;if($LASTEXITCODE-ne 0){throw 'Veritabanı migration başarısız.'}}finally{$env:Guard__Database=$oldDb;$env:SKYART_MIGRATION_DATABASE=$oldMigration;$env:Guard__TenantId=$oldTenant}

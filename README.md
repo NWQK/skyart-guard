@@ -42,7 +42,7 @@ Yerel demo için `docs/DEVELOPMENT.md` belgesini izleyin. Demo yalnızca Develop
 
 ```powershell
 # Windows dağıtımını yeniden üretir; self-contained .NET runtime dahildir.
-.\scripts\Build-Release.ps1 -Version 1.0.0-rc.2
+.\scripts\Build-Release.ps1 -Version 1.0.0-rc.3
 ```
 
 ## Yapı
@@ -76,3 +76,5 @@ Marka logosu şirketin talebiyle [resmi Skyart sitesinden](https://www.skyart.co
 ## Operasyon özellikleri
 
 Bağlantı test merkezi, olay sorumlusu/son tarih ve gecikme bildirimi, kapsamlı günlük/haftalık yönetici özetleri, elle tanımlanan aylık lisans yenileme gününe 7 ve 5 gün kala satın alma hatırlatmaları eklendi. Detaylar ve yükseltme: [operasyon özellikleri](docs/OPERATIONS-FEATURES.md).
+
+RC.3: teslimat geçmişi ve filtreler, lisans takvimi/genel kapatma anahtarı, ayar taslak koruması, SQL ile daraltılan analiz ve doğrulanmış paket güncelleme altyapısı. [Güncelleme rehberi](docs/UPDATES.md). Kod imzalama sertifikası henüz tanımlanmadığı için dağıtılan RC.3 geliştirme paketi imzasızdır.

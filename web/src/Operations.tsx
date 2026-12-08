@@ -84,6 +84,24 @@ export function Operations({
             )}
             <section className="panel">
                 <h2>Aylık lisans hatırlatmaları</h2>
+                <label>
+                    <input
+                        type="checkbox"
+                        checked={settings.licenseMonitoringEnabled}
+                        onChange={(e) =>
+                            update({
+                                ...settings,
+                                licenseMonitoringEnabled: e.target.checked,
+                            })
+                        }
+                    />
+                    Lisans takibini ve hatırlatmalarını etkinleştir
+                </label>
+                <p>
+                    {settings.licenseMonitoringEnabled
+                        ? "Lisans takibi açık. Ayarları kaydettiğinizde uygulanır."
+                        : "Lisans takibi kapalı. Lisans mesajları bekletilir; güvenlik bildirimleri çalışmaya devam eder. Daha önce gönderime başlamış ileti geri çağrılamaz."}
+                </p>
                 <p>
                     Tarihler elle girilir. Türkiye saatine göre 7 ve 5 gün önce
                     gönderilir; 31 gibi günler kısa aylarda son güne çekilir.
@@ -211,6 +229,74 @@ export function Operations({
                             ))}
                     </article>
                 ))}
+            </section>
+            <section className="panel">
+                <h2>Lisans takvimi</h2>
+                <label>
+                    Takvim ayı
+                    <input
+                        type="month"
+                        value={period}
+                        onChange={(e) => setPeriod(e.target.value)}
+                    />
+                </label>
+                <div className="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Lisans</th>
+                                <th>Yenileme</th>
+                                <th>7 gün önce</th>
+                                <th>5 gün önce</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {settings.licenses.map((l) => {
+                                const [y, m] = period.split("-").map(Number);
+                                if (!y || !m) return null;
+                                const day = Math.min(
+                                    l.renewalDay,
+                                    new Date(Date.UTC(y, m, 0)).getUTCDate(),
+                                );
+                                const date = new Date(Date.UTC(y, m - 1, day));
+                                const label = (d: Date) =>
+                                    d.toLocaleDateString("tr-TR", {
+                                        timeZone: "UTC",
+                                    });
+                                const renewed = renewals.some(
+                                    (r) =>
+                                        r.scheduleId === l.id &&
+                                        r.period === period,
+                                );
+                                return (
+                                    <tr key={l.id}>
+                                        <td>{l.name}</td>
+                                        <td>{label(date)}</td>
+                                        <td>
+                                            {label(
+                                                new Date(+date - 7 * 86400000),
+                                            )}
+                                        </td>
+                                        <td>
+                                            {label(
+                                                new Date(+date - 5 * 86400000),
+                                            )}
+                                        </td>
+                                        <td>
+                                            {renewed
+                                                ? "Yenilendi"
+                                                : !settings.licenseMonitoringEnabled ||
+                                                    !l.enabled
+                                                  ? "Takip kapalı"
+                                                  : "Planlandı"}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
             </section>
             <section className="panel">
                 <h2>Günlük / haftalık yönetici özeti</h2>

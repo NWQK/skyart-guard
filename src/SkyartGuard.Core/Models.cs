@@ -136,6 +136,7 @@ public sealed record MonitorSettings
     public string[] ProtectedUserIds { get; init; } = [];
     public DetectionRule[] Rules { get; init; } = DefaultRules();
     public NotificationRoute[] Routes { get; init; } = [];
+    public bool LicenseMonitoringEnabled { get; init; }
     public LicenseSchedule[] Licenses { get; init; } = [];
     public DigestSchedule[] Digests { get; init; } = [];
     public string[] EscalationRecipients { get; init; } = [];

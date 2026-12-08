@@ -80,6 +80,7 @@ export type DigestSchedule = {
     backup: boolean;
 };
 export type Settings = {
+    licenseMonitoringEnabled: boolean;
     licenses: LicenseSchedule[];
     digests: DigestSchedule[];
     escalationRecipients: string[];

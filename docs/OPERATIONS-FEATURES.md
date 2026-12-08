@@ -28,4 +28,19 @@ Ayarları kaydettikten sonra ilgili dönem (YYYY-AA) için **Bu dönem yenilendi
 
 Planlı işlemler 15 saniyede bir değerlendirilir; tek collector lease sahibi çalışır. İleti ve tekilleştirme anahtarı aynı DB transaction'ında yazılır. Yeniden başlatma tekrar üretmez. Kuyruk mevcut retry / failed mekanizmasını kullanır. Uzak mail sağlayıcısı ile DB arasında dağıtık transaction yoktur: sağlayıcı kabulünden sonra process çökerse yeniden gönderim olabilir; uçtan uca tam bir kez teslim garantisi verilmez. Tekilleştirme anahtarları küçük bir kalıcı geçmiş olarak saklanır, rutin 30 günlük outbox temizliği bunları kaldırmaz.
 
-Şema sürümü 2 gerekir. Önce DB yedeği alın, servisi durdurun ve yeni paketin Setup'ını çalıştırın. Setup migration hesabıyla 001 ve 002'yi idempotent uygular, runtime rolüne dispatch_keys ve license_renewals izinlerini ekler. Eski ayarlar yeni boş listelerle yüklenir; kendiliğinden alıcı veya hatırlatma açılmaz. Kurulum sihirbazı önceki sırları otomatik doldurmaz; kurumsal kasadan girilir. Gerçek Entra/mail ve Windows servis doğrulamaları şirket ortamında yapılmalıdır.
+Şema sürümü 3 gerekir. Önce DB yedeği alın, servisi durdurun ve yeni paketin Setup'ını çalıştırın. Setup migration hesabıyla 001, 002 ve 003'ü idempotent uygular, runtime rolüne dispatch_keys ve license_renewals izinlerini ekler. Eski ayarlar yeni boş listelerle yüklenir; kendiliğinden alıcı veya hatırlatma açılmaz. Kurulum sihirbazı önceki sırları otomatik doldurmaz; kurumsal kasadan girilir. Gerçek Entra/mail ve Windows servis doğrulamaları şirket ortamında yapılmalıdır.
+
+
+## RC.3: teslimat görünümü, takvim ve ayar taslakları
+
+Yalnız yöneticilere açık Bildirim teslimatları ekranı durum/alıcı/kanal filtresi ve sayfalama sunar. Mesaj gövdesini göstermez. Sent, sağlayıcının kabulüdür; okunma veya gelen kutusu teslim kanıtı değildir. Eski satırlarda kabul zamanı tutulmadığından boş görünebilir. Pending için sonraki deneme, Failed için son hata türü gösterilir.
+
+Lisans takvimi seçilen aya ait yenileme ve 7/5 gün öncesini gösterir; kısa aylar otomatik son güne çekilir. Genel LicenseMonitoringEnabled anahtarı varsayılan kapalıdır. Kapatıldığında bekleyen lisans mesajları Paused durumuna geçer. Açıldığında halen geçerli dönemin/en yakın eşiğin gönderilmemiş mesajı devam eder; geçmiş tarihlerden mail yığını oluşturulmaz. Gönderime zaten başlamış ileti geri çağrılamaz. Takvimdeki tarih elle girilmiştir, Microsoft lisans geçerliliği kanıtı değildir.
+
+Kaydedilmemiş ayarlar görünür uyarıyla korunur. Sekme geçişi/çıkış/sayfayı kapatma uyarılır; arka plan yenilemesi taslağı ezmez. Değişiklikler geri alınabilir veya sunucudaki son sürüm açık onayla yüklenebilir. Eşzamanlı oturum çakışmaları sürüm kontrolüyle reddedilir. Taslaklar tarayıcı depolamasına yazılmaz; tarayıcı çökmesinde kurtarma garantisi yoktur.
+
+## RC.3: analiz performansı
+
+Analiz sorgusu tenant, etkin kuralın zaman aralığı ve olay türünü PostgreSQL'de seçer. Cihaz geçmişinde aktif hesaplar için kullanıcı/cihaz başına son başarılı gözlem alınır; bir aylık bütün ham kayıtlar belleğe aktarılmaz. Tenant/zaman ve cihaz geçmişi indeksleri eklendi. Cihaz geçmişinin eski davranışla eşdeğerliği entegrasyon testinde kontrol edilir: 10.000 tarihsel gözlem tek geçmiş satırına iner. Yoğun yakın zaman pencerelerinde ilgili ham kayıtlar halen bellekte analiz edilir; bu bir sınırsız ölçek/kapasite garantisi değildir. Daha büyük kurulumlarda SQL agregasyonu ve gerçek iş yükü testi eklenmelidir.
+
+Güncelleme ve imza modeli için [UPDATES.md](UPDATES.md).

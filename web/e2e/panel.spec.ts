@@ -130,3 +130,85 @@ test("Operations: license and digest configuration, connection diagnostics", asy
     ).toBeTruthy();
     expect(errors).toEqual([]);
 });
+test("Delivery filters, license calendar and unsaved settings protection", async ({
+    page,
+    request,
+}) => {
+    expect((await request.get("/api/deliveries")).status()).toBe(401);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Yerel demo oturumunu aç" }).click();
+    await page
+        .getByRole("button", { name: "Bildirim teslimatları", exact: true })
+        .click();
+    await expect(
+        page.getByRole("heading", {
+            name: "Bildirim teslimat geçmişi",
+            exact: true,
+        }),
+    ).toBeVisible();
+    await page.getByLabel("Durum", { exact: true }).selectOption("Paused");
+    await page
+        .getByLabel("Alıcı ara", { exact: true })
+        .fill("no-such-recipient@example.com");
+    await expect(
+        page.getByText("Kayıt bulunamadı.", { exact: true }),
+    ).toBeVisible();
+    await page
+        .getByRole("button", { name: "Özetler ve lisanslar", exact: true })
+        .click();
+    await page.getByLabel("Takvim ayı", { exact: true }).fill("2027-02");
+    await expect(
+        page.getByRole("heading", { name: "Lisans takvimi", exact: true }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole("cell", { name: "28.02.2027", exact: true }).first(),
+    ).toBeVisible();
+    const input = page
+        .getByLabel("Aylık yenileme günü", { exact: true })
+        .last();
+    await input.fill("29");
+    await expect(
+        page.getByText("Kaydedilmemiş ayar değişiklikleri var.", {
+            exact: false,
+        }),
+    ).toBeVisible();
+    page.once("dialog", (d) => d.dismiss());
+    await page
+        .getByRole("button", { name: "Bildirim teslimatları", exact: true })
+        .click();
+    await expect(
+        page.getByRole("heading", {
+            name: "Özetler ve lisanslar",
+            exact: true,
+        }),
+    ).toBeVisible();
+    page.once("dialog", (d) => d.accept());
+    await page
+        .getByRole("button", { name: "Değişiklikleri geri al", exact: true })
+        .click();
+    await expect(input).toHaveValue("31");
+    await page
+        .getByLabel("Lisans takibini ve hatırlatmalarını etkinleştir", {
+            exact: true,
+        })
+        .uncheck();
+    await page
+        .getByRole("button", { name: "Değişiklikleri kaydet", exact: true })
+        .click();
+    await expect(page.getByRole("status").first()).toContainText(
+        "Ayarlar kaydedildi",
+    );
+    await page.reload();
+    await page
+        .getByRole("button", { name: "Özetler ve lisanslar", exact: true })
+        .click();
+    await expect(
+        page.getByLabel("Lisans takibini ve hatırlatmalarını etkinleştir", {
+            exact: true,
+        }),
+    ).not.toBeChecked();
+    await page.screenshot({
+        path: "artifacts/license-calendar-rc3.png",
+        fullPage: true,
+    });
+});
