@@ -2,6 +2,30 @@
 
 Yerel sunucuda çalışan Microsoft 365 erken uyarı ve inceleme sistemi. .NET 11, React/TypeScript ve PostgreSQL. Windows Server 2022'ye doğrudan servis kurulumu hedeflenir. Active Directory kurulumu gerekmez; mümkünse domain controller üzerinde çalıştırmayın.
 
+## Kolay başlangıç — ilk kez kuracaklar
+
+Bu program bir Windows sunucusuna kurulur; diğer kullanıcılar paneli tarayıcıdan açar. Bilgisayarlara tek tek servis kurulmaz.
+
+| İşlem | Kim hazırlamalı? |
+|---|---|
+| PostgreSQL ve iki DB hesabı | IT / veritabanı yöneticisi |
+| Şirket içi panel adresi, DNS ve güvenilir HTTPS sertifikası | IT / ağ yöneticisi |
+| Entra Web/Collector kayıtları, sertifika ve rol/izinler | Yetkili Entra yöneticisi |
+| Mail gönderici kutusu ve dar Exchange mail kapsamı | Exchange yöneticisi |
+| Hazır bilgilerle EXE ekranını doldurmak | Sunucuda yerel yönetici yetkili kurulum sorumlusu |
+
+Hazırlıklar tamamlandıysa:
+
+1. [Releases](https://github.com/NWQK/skyart-guard/releases) bölümünden **SkyartGuard-Setup-1.0.0-rc.5.exe** ve SHA256 dosyasını indirin; kaynağını/hash'i doğrulayın. `Source code.zip` kurulum değildir.
+2. EXE'yi açıp yönetici iznini onaylayın. Kurulum ve ardından bağlantı bilgilerini isteyen yapılandırma penceresi açılır.
+3. İlk kurulumda aşağıdaki ayrıntılı rehberdeki bilgileri girin. Yükseltmede aynı makinenin eski ayarları otomatik gelir; **migration parolası yeniden girilir**.
+4. Panel adresini tarayıcıda açın, IT hesabınızla girin ve bağlantı/mail testlerini yapın. İlk pilotta gözlem modu ve acil durdurma açık kalır.
+5. Silmek için **Windows Ayarlar → Uygulamalar → Yüklü uygulamalar → Skyart Guard → Kaldır** veya Başlat menüsündeki **Skyart Guard Kaldır** öğesini kullanın.
+
+EXE, PostgreSQL'i otomatik kurmaz; DNS/sertifika veya Entra yetkilerini kendisi üretip onaylamaz. Bu konulara tamamen yabancı bir kişinin IT desteği olmadan güvenli kurulum yapabileceği varsayılmamalıdır. Yapılandırma penceresi kapatılır veya hata oluşursa son ekran bunu belirtir; EXE yeniden çalıştırılabilir. Sessiz/sıfır etkileşimli dağıtım bu sürümde desteklenmez.
+
+Kaldırıcı servisi, uygulama firewall kuralını, SkyartGuardWatchdog görevini ve program dosyalarını kaldırır. **PostgreSQL/veritabanı, ProgramData'daki şifreli ayarlar, sertifikalar ve veri yedekleri korunur.** Bunları silmek ayrı ve bilinçli bir veri imha işlemidir. [EXE kurulum/yükseltme rehberi](docs/EXE-INSTALLER.md).
+
 ## İçerik
 
 - Etkileşimli ve etkileşimsiz kullanıcı girişlerini Graph üzerinden toplama; sayfalama, örtüşmeli zaman dilimleri ve kalıcı kontrol noktası.
@@ -16,7 +40,7 @@ Yerel sunucuda çalışan Microsoft 365 erken uyarı ve inceleme sistemi. .NET 1
 
 ## Adım adım kurulum — Windows Server 2022
 
-Bu bölüm mevcut **RC.4** paketinin gerçek setup alanlarına göre hazırlanmıştır. Önce PostgreSQL, DNS/HTTPS ve Entra bilgilerini hazırlayın; sonra setup'ı doldurun. Entra işlemlerini daha sonra yapmak isterseniz dosyalar ve DB önceden hazırlanabilir, ancak eksik Entra alanlarıyla servis başlatılmaz. Sihirbaz tekrar açıldığında eski bilgileri otomatik doldurmaz.
+Bu bölüm mevcut **RC.5** paketinin gerçek setup alanlarına göre hazırlanmıştır. Önce PostgreSQL, DNS/HTTPS ve Entra bilgilerini hazırlayın; sonra setup'ı doldurun. Entra işlemlerini daha sonra yapmak isterseniz dosyalar ve DB önceden hazırlanabilir, ancak eksik Entra alanlarıyla servis başlatılmaz. RC.5 ile aynı makinedeki korumalı ayarlar otomatik doldurulur; migration parolası saklanmadığından yeniden girilir.
 
 Kurulum sırası: **paket → DNS/HTTPS ve port → PostgreSQL → Entra Web → Collector → mail kapsamı → isteğe bağlı müdahale/SMTP → setup → bağlantı testleri**.
 
@@ -41,7 +65,7 @@ Entra yönetici ekranına erişebilmek, sign-in log API'si ve risk verileri içi
 
 ### 2. Doğru paketi indirin ve klasörleri ayırın
 
-1. Önce [GitHub Releases](https://github.com/NWQK/skyart-guard/releases) bölümündeki **v1.0.0-rc.4** prerelease'in Windows ZIP ve SHA256SUMS dosyalarını tercih edin. Yayın tamamlanmamışsa veya build artifact'i gerekiyorsa [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
+1. Önce [GitHub Releases](https://github.com/NWQK/skyart-guard/releases) bölümündeki **v1.0.0-rc.5** prerelease'in Windows ZIP ve SHA256SUMS dosyalarını tercih edin. Yayın tamamlanmamışsa veya build artifact'i gerekiyorsa [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
 2. Başarılı çalışmayı açın. **Artifacts → SkyartGuard-Windows** dosyasını indirin. GitHub oturumu gerekebilir; artifact saklama süresi dolmuşsa yeni paketleme çalışması gerekir.
 3. Artifact arşivini, ardından içindeki `SkyartGuard-...-win-x64.zip` dosyasını açın. Setup'ı ZIP içinden çalıştırmayın.
 4. Örneğin `C:\SkyartGuard-Paket` altında şu yapıyı görmelisiniz:
@@ -332,7 +356,7 @@ Mevcut SMTP kodu kullanıcı/parola veya izinli relay kullanır; OAuth SMTP akı
 - Seçtiğiniz **panel portunu**, yalnız Domain/Private profillerinde **LocalSubnet** için firewall'da açar. PostgreSQL'i internete açmaz.
 - Web client ID/secret ve Collector client ID/PFX alanları doluysa servisi başlatmayı dener. Alanların dolu olması, Entra izinlerinin veya mail tesliminin doğrulandığı anlamına gelmez.
 
-**Tenant GUID, DB ve HTTPS PFX temel kurulum için yine gereklidir.** Entra'yı sonraya bırakıyorsanız Tenant ID'yi yine hazırlayın; Web/Collector kimlikleri eksik olduğunda servis başlatılmaz. Sonra aynı güncel paketin setup'ını **bütün alanlarla** yeniden çalıştırın. Önceki değerler otomatik gelmez; kaynak PFX'ler için orijinal korumalı dizini kullanın, runtime'ın kendi `ProgramData` hedef dosyasını tekrar kaynak seçmeyin.
+**Tenant GUID, DB ve HTTPS PFX temel kurulum için yine gereklidir.** Entra'yı sonraya bırakıyorsanız Tenant ID'yi yine hazırlayın; Web/Collector kimlikleri eksik olduğunda servis başlatılmaz. Sonra aynı güncel paketin setup'ını **bütün alanlarla** yeniden çalıştırın. RC.5 önceki ayarları otomatik okur; kaynak PFX yolu ProgramData'daki mevcut dosyaysa aynı dosyaya tekrar kopyalama yapılmaz. Migration parolasını tekrar girin.
 
 ### 12. İlk açılış ve zorunlu bağlantı testleri
 
@@ -462,3 +486,5 @@ Yeni paket .NET 11.0.1 runtime içerir; SDK 11.0.101 ile üretilir. Kütüphanel
 Yönetici panelindeki **Kütüphane güncelliği** sayfası kontrol aralığı (varsayılan 24 saat), manuel kontrol, kurulu/son sürümler, kaynak hataları ve güvenlik eşleşmelerini gösterir. Gerçek güvenlik eşleşmeleri etkin IT alıcı kurallarına göre olay/bildirim üretir; program kendi DLL'lerini otomatik değiştirmez. [Periyodik kontrol rehberi](docs/DEPENDENCY-MONITOR.md).
 
 RC.3'ten RC.4'e DB şeması 3 → 4 değişir. Önce yedek alın; yeni paketin **Setup.cmd** akışını kullanın. Eski dosya güncelleyicisiyle şema değişikliğini atlamayın. [RC.4 sürüm notları](docs/RELEASE-1.0.0-rc.4.md) · [Bugünkü şirket pilotu kabul listesi](docs/PILOT-CHECKLIST.md).
+
+RC.5: EXE kurulum, Windows kaldırma kaydı/başlat menüsü kaldırıcısı ve eski korumalı ayarları otomatik doldurma. Aynı makinedeki DB kuralları/alıcılar korunur; migration parolası kasadan yeniden girilir. EXE kurulumunu yeni EXE ile yükseltin.

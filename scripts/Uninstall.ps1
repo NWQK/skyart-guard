@@ -1,8 +1,16 @@
 #requires -RunAsAdministrator
 [CmdletBinding(SupportsShouldProcess)]param()
-if($PSCmdlet.ShouldProcess('SkyartGuard','Stop and remove Windows service; retain database/configuration')){
- if(Get-Service SkyartGuard -ErrorAction SilentlyContinue){Stop-Service SkyartGuard -Force;sc.exe delete SkyartGuard}
- Get-NetFirewallRule -DisplayName 'Skyart Guard HTTPS' -ErrorAction SilentlyContinue|Remove-NetFirewallRule
- Unregister-ScheduledTask -TaskName 'SkyartGuardWatchdog' -Confirm:$false -ErrorAction SilentlyContinue
- Write-Host 'Servis kaldırıldı. Veritabanı, sertifikalar ve korumalı yapılandırma korunmuştur.'
+$ErrorActionPreference='Stop'
+if($PSCmdlet.ShouldProcess('SkyartGuard','Remove service/firewall/watchdog; retain database/configuration')){
+ $service=Get-Service SkyartGuard -ErrorAction SilentlyContinue
+ if($service){
+  if($service.Status-ne 'Stopped'){Stop-Service SkyartGuard -Force -ErrorAction Stop}
+  $service.Dispose()
+  & sc.exe delete SkyartGuard | Out-Null
+  if($LASTEXITCODE-ne 0){throw 'Servis silinemedi; program dosyaları kaldırılmadı.'}
+ }
+ Get-NetFirewallRule -DisplayName 'Skyart Guard HTTPS' -ErrorAction SilentlyContinue|Remove-NetFirewallRule -ErrorAction Stop
+ $task=Get-ScheduledTask -TaskName 'SkyartGuardWatchdog' -ErrorAction SilentlyContinue
+ if($task){Unregister-ScheduledTask -TaskName 'SkyartGuardWatchdog' -Confirm:$false -ErrorAction Stop}
+ Write-Host 'Servis, firewall kuralı ve watchdog kaldırıldı. Veritabanı, sertifikalar ve korumalı ayarlar korundu.'
 }

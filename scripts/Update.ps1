@@ -1,6 +1,7 @@
 #requires -RunAsAdministrator
 [CmdletBinding()]param([Parameter(Mandatory)][string]$PackagePath,[string]$InstallPath="$env:ProgramFiles\SkyartGuard")
 $ErrorActionPreference='Stop'
+if(Get-ChildItem -LiteralPath $InstallPath -Filter 'unins*.exe' -ErrorAction SilentlyContinue){throw 'EXE ile kurulan sürümleri yeni EXE kurulumuyla güncelleyin; Windows kaldırma kaydı korunmalıdır.'}
 # Run this INSTALLED script, never the copy inside a newly downloaded ZIP.
 . (Join-Path $PSScriptRoot 'Verify-Package.ps1')
 $data=Join-Path $env:ProgramData 'SkyartGuard'

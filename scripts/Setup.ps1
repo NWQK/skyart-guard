@@ -1,12 +1,14 @@
 #requires -RunAsAdministrator
 [CmdletBinding()]
-param([string]$InstallPath = "$env:ProgramFiles\SkyartGuard",[string]$TrustedPublisherThumbprint)
+param([string]$InstallPath = "$env:ProgramFiles\SkyartGuard",[string]$TrustedPublisherThumbprint,[string]$ResultPath)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, System.Security
 Add-Type -AssemblyName System.Windows.Forms
 $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root 'app'
 . (Join-Path $PSScriptRoot 'Verify-Package.ps1')
+. (Join-Path $PSScriptRoot 'Installer-Settings.ps1')
+$script:PreviousConfig=$null
 $trustFile=Join-Path $env:ProgramData 'SkyartGuard\trusted-publisher.txt'
 if(Test-Path $trustFile){$TrustedPublisherThumbprint=(Get-Content $trustFile -Raw).Trim()}
 $packageInfo=Test-GuardPackage -Root $root -RequireSignature:([bool]$TrustedPublisherThumbprint) -TrustedThumbprint $TrustedPublisherThumbprint
@@ -63,6 +65,16 @@ Field 'SmtpUser' 'SMTP kullanıcı adı'
 Field 'SmtpPassword' 'SMTP parolası / uygulama parolası' '' $true
 Field 'SmtpSender' 'Yedek gönderici adresi'
 Field 'OpsRecipients' 'Servis kesintisi yedek alıcıları (virgülle)'
+$previousPath=Join-Path $env:ProgramData 'SkyartGuard\config.dpapi'
+if(Test-Path $previousPath){
+ try {
+  $plain=[Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String([IO.File]::ReadAllText($previousPath)),[Text.Encoding]::UTF8.GetBytes('SkyartGuard-v1'),[Security.Cryptography.DataProtectionScope]::LocalMachine)
+  $script:PreviousConfig=[Text.Encoding]::UTF8.GetString($plain)|ConvertFrom-Json
+  $oldFields=Get-GuardInstallerFields $script:PreviousConfig
+  foreach($name in $oldFields.Keys){if($controls.ContainsKey($name)-and$null-ne$oldFields[$name]){if($controls[$name]-is [Windows.Controls.PasswordBox]){$controls[$name].Password=[string]$oldFields[$name]}else{$controls[$name].Text=[string]$oldFields[$name]}}}
+  $window.FindName('ErrorText').Text='Mevcut ayarlar yüklendi. Migration parolasını tekrar girin; diğer alanları kontrol edin.'
+ }catch{throw 'Önceki korumalı ayarlar okunamadı. Yanlışlıkla üzerine yazmamak için kurulum durduruldu.'}
+}
 $window.FindName('InstallButton').Add_Click({
  $button=$window.FindName('InstallButton');$button.IsEnabled=$false
  try {
@@ -108,11 +120,13 @@ $window.FindName('InstallButton').Add_Click({
   New-Item -ItemType Directory -Force $InstallPath|Out-Null;Copy-Item "$payload\*" $InstallPath -Recurse -Force
   Copy-Item (Join-Path $root 'scripts'),(Join-Path $root 'docs') $InstallPath -Recurse -Force
   @{version=$packageInfo.Version;databaseSchema=$packageInfo.SchemaVersion}|ConvertTo-Json|Set-Content (Join-Path $InstallPath 'installed-release.json') -Encoding UTF8
-  Copy-Item (Value 'TlsPath') (Join-Path $data 'panel.pfx') -Force
-  $graphPath='';if(Value 'CertificatePath'){Copy-Item (Value 'CertificatePath') (Join-Path $data 'graph.pfx') -Force;$graphPath=Join-Path $data 'graph.pfx'}
-  $responsePath='';if(Value 'ResponseCertificatePath'){Copy-Item (Value 'ResponseCertificatePath') (Join-Path $data 'response.pfx') -Force;$responsePath=Join-Path $data 'response.pfx'}
+  Copy-GuardCertificate (Value 'TlsPath') (Join-Path $data 'panel.pfx')
+  $graphPath='';if(Value 'CertificatePath'){Copy-GuardCertificate (Value 'CertificatePath') (Join-Path $data 'graph.pfx');$graphPath=Join-Path $data 'graph.pfx'}
+  $responsePath='';if(Value 'ResponseCertificatePath'){Copy-GuardCertificate (Value 'ResponseCertificatePath') (Join-Path $data 'response.pfx');$responsePath=Join-Path $data 'response.pfx'}
   $config=@{Guard=@{Database=$appCs;Demo=$false;TenantId=(Value 'TenantId');ClientId=(Value 'ClientId');CertificatePath=$graphPath;CertificatePassword=(Value 'CertificatePassword');ResponseClientId=(Value 'ResponseClientId');ResponseCertificatePath=$responsePath;ResponseCertificatePassword=(Value 'ResponseCertificatePassword');SenderMailbox=(Value 'SenderMailbox');DirectoryAuditEnabled=$true;InboxRulesEnabled=$false;MailboxIds=@();BackupSmtpHost=(Value 'SmtpHost');BackupSmtpPort=[int](Value 'SmtpPort');BackupSmtpUser=(Value 'SmtpUser');BackupSmtpPassword=(Value 'SmtpPassword');BackupSender=(Value 'SmtpSender')};Entra=@{ClientId=(Value 'WebClientId');ClientSecret=(Value 'WebSecret')};Kestrel=@{Endpoints=@{Https=@{Url="https://0.0.0.0:$port";Certificate=@{Path=(Join-Path $data 'panel.pfx');Password=(Value 'TlsPassword')}}}};AllowedHosts=(Value 'Hostname');DataProtection=@{Path=(Join-Path $data 'keys')};BackupOpsRecipients=@((Value 'OpsRecipients').Split(',')|ForEach-Object{$_.Trim()}|Where-Object{$_})}
 
+  $config=Merge-GuardAdvancedSettings $config $script:PreviousConfig
+  $config['Installer']=@{MigrationUser=(Value 'MigrationUser');PsqlPath=(Value 'Psql')}
   $exe=Join-Path $InstallPath 'SkyartGuard.Service.exe'
   $oldDb=$env:Guard__Database;$oldMigration=$env:SKYART_MIGRATION_DATABASE;$oldTenant=$env:Guard__TenantId
   try{$env:Guard__Database=$migrationCs;$env:SKYART_MIGRATION_DATABASE=$migrationCs;$env:Guard__TenantId=Value 'TenantId';& $exe --migrate;if($LASTEXITCODE-ne 0){throw 'Veritabanı migration başarısız.'}}finally{$env:Guard__Database=$oldDb;$env:SKYART_MIGRATION_DATABASE=$oldMigration;$env:Guard__TenantId=$oldTenant}
@@ -127,6 +141,9 @@ GRANT EXECUTE ON FUNCTION guard_cleanup(integer,integer) TO $appUser;
   $bytes=[Text.Encoding]::UTF8.GetBytes(($config|ConvertTo-Json -Depth 12));$encrypted=[Security.Cryptography.ProtectedData]::Protect($bytes,[Text.Encoding]::UTF8.GetBytes('SkyartGuard-v1'),[Security.Cryptography.DataProtectionScope]::LocalMachine)
   [IO.File]::WriteAllText((Join-Path $data 'config.dpapi'),[Convert]::ToBase64String($encrypted))
   if(!(Get-Service SkyartGuard -ErrorAction SilentlyContinue)){New-Service -Name SkyartGuard -DisplayName 'Skyart Guard Security Monitor' -BinaryPathName ('"'+$exe+'"') -StartupType Automatic | Out-Null}
+  $svc=Get-CimInstance Win32_Service -Filter "Name='SkyartGuard'"
+  $change=Invoke-CimMethod -InputObject $svc -MethodName Change -Arguments @{PathName=('"'+$exe+'"')}
+  if($change.ReturnValue-ne 0){throw 'Servis uygulama yolu güncellenemedi.'}
   & sc.exe config SkyartGuard obj= 'NT SERVICE\SkyartGuard' start= delayed-auto | Out-Null;if($LASTEXITCODE-ne 0){throw 'Servis kimliği ayarlanamadı.'}
   & icacls.exe $data /grant 'NT SERVICE\SkyartGuard:(OI)(CI)RX' | Out-Null
   $keys=Join-Path $data 'keys';New-Item -ItemType Directory -Force $keys|Out-Null
@@ -138,6 +155,7 @@ GRANT EXECUTE ON FUNCTION guard_cleanup(integer,integer) TO $appUser;
   Get-NetFirewallRule -DisplayName 'Skyart Guard HTTPS' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
   New-NetFirewallRule -DisplayName 'Skyart Guard HTTPS' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -Profile Domain,Private -RemoteAddress LocalSubnet | Out-Null
   if((Value 'WebClientId')-and(Value 'WebSecret')-and(Value 'ClientId')-and$graphPath){Start-Service SkyartGuard;$message="Kurulum tamamlandı. https://$(Value 'Hostname'):$port adresini açın. Entra izinleri ve uygulama rolleri yapılandırılmış olmalı."}else{$message='Dosyalar ve veritabanı hazır. Entra alanları eksik olduğundan servis başlatılmadı. Entra yapılandırmasından sonra Setup.cmd dosyasını tekrar çalıştırın.'}
+  if($ResultPath){[IO.File]::WriteAllText($ResultPath,'Success')}
   [Windows.MessageBox]::Show($message,'Skyart Guard')|Out-Null;$window.Close()
  }catch{$window.FindName('ErrorText').Text=$_.Exception.Message}finally{$button.IsEnabled=$true}
 })

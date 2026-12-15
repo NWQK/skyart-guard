@@ -554,7 +554,7 @@ function App() {
                             SKYART GUARD
                         </span>
                         <span>
-                            UTC kayıt · Türkiye saati gösterim · v1.0.0-rc.4
+                            UTC kayıt · Türkiye saati gösterim · v1.0.0-rc.5
                         </span>
                     </footer>
                 </main>

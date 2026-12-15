@@ -1,3 +1,5 @@
+> RC.5 ve sonrası EXE ile kurulduysa güncelleme için **yeni EXE** çalıştırılır. Aynı uygulama kimliği Windows kaldırma kaydını korur. Eski korumalı ayarlar otomatik yüklenir; migration parolası yeniden girilir. Aşağıdaki dosya güncelleyicisi yalnız ZIP kurulumları içindir ve EXE kurulumu gördüğünde durur.
+
 # Doğrulanmış paketler ve kontrollü güncelleme
 
 ## RC.4'e geçiş
