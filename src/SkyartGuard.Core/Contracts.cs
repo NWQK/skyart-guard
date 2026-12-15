@@ -2,6 +2,8 @@ namespace SkyartGuard.Core;
 
 public interface IStore
 {
+    Task<DependencyReport?> DependencyHealth(CancellationToken ct);
+    Task SaveDependencyHealth(DependencyReport report, CancellationToken ct);
     Task Initialize(CancellationToken ct);
     Task<MonitorSettings> Settings(CancellationToken ct);
     Task<bool> SaveSettings(MonitorSettings settings, string actor, CancellationToken ct);

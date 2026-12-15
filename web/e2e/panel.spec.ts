@@ -212,3 +212,50 @@ test("Delivery filters, license calendar and unsaved settings protection", async
         fullPage: true,
     });
 });
+test("Dependency health settings and demo network protection", async ({
+    page,
+    request,
+}) => {
+    expect((await request.get("/api/dependencies")).status()).toBe(401);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Yerel demo oturumunu aç" }).click();
+    await page
+        .getByRole("button", { name: "Kütüphane güncelliği", exact: true })
+        .click();
+    await expect(
+        page.getByRole("heading", {
+            name: "Kütüphane güncelliği ve güvenlik",
+            exact: true,
+        }),
+    ).toBeVisible();
+    await page
+        .getByLabel("Periyodik bağımlılık kontrolünü etkinleştir", {
+            exact: true,
+        })
+        .check();
+    await page
+        .getByRole("button", { name: "Değişiklikleri kaydet", exact: true })
+        .click();
+    await page
+        .getByRole("button", { name: "Şimdi kontrol et", exact: true })
+        .click();
+    await expect(page.getByRole("alert")).toContainText("Demo modunda");
+    await page.getByLabel("Kontrol aralığı (saat)", { exact: true }).fill("12");
+    await page
+        .getByRole("button", { name: "Değişiklikleri kaydet", exact: true })
+        .click();
+    await expect(page.getByRole("status").first()).toContainText(
+        "Ayarlar kaydedildi",
+    );
+    await page.reload();
+    await page
+        .getByRole("button", { name: "Kütüphane güncelliği", exact: true })
+        .click();
+    await expect(
+        page.getByLabel("Kontrol aralığı (saat)", { exact: true }),
+    ).toHaveValue("12");
+    await page.screenshot({
+        path: "artifacts/dependency-health-rc4.png",
+        fullPage: true,
+    });
+});

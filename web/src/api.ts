@@ -80,6 +80,8 @@ export type DigestSchedule = {
     backup: boolean;
 };
 export type Settings = {
+    updateChecksEnabled: boolean;
+    updateCheckHours: number;
     licenseMonitoringEnabled: boolean;
     licenses: LicenseSchedule[];
     digests: DigestSchedule[];
@@ -165,6 +167,7 @@ export const time = (s?: string) =>
           })
         : "Henüz yok";
 export const kinds: Record<string, string> = {
+    SecurityUpdate: "Bağımlılık güvenlik uyarısı",
     FailedUser: "Hesaba yoğun deneme",
     PasswordSpray: "IP üzerinden hesap tarama",
     TenantBurst: "Şirket geneli saldırı",

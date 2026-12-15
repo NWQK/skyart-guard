@@ -22,11 +22,11 @@ jobs:
       Guard__TenantId: 11111111-1111-4111-8111-111111111111
       SKYART_TEST_DATABASE: Host=localhost;Database=skyart_test;Username=postgres;Password=ci-isolated-password
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -34,8 +34,9 @@ jobs:
       - run: npm ci --prefix web
       - run: npm run build --prefix web
       - run: dotnet restore SkyartGuard.slnx --locked-mode
+      - run: node scripts/Generate-DependencyCatalog.mjs
       - run: dotnet run --project src/SkyartGuard.Service -- --migrate
-      - run: dotnet test SkyartGuard.slnx --no-restore
+      - run: dotnet test --solution SkyartGuard.slnx
       - run: dotnet build SkyartGuard.slnx -c Release --no-restore
       - shell: pwsh
         run: ./scripts/Test-Package.ps1

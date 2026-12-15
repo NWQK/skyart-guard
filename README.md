@@ -1,6 +1,6 @@
 # Skyart Guard
 
-Yerel sunucuda çalışan Microsoft 365 erken uyarı ve inceleme sistemi. .NET 10, React/TypeScript ve PostgreSQL. Windows Server 2022'ye doğrudan servis kurulumu hedeflenir. Active Directory kurulumu gerekmez; mümkünse domain controller üzerinde çalıştırmayın.
+Yerel sunucuda çalışan Microsoft 365 erken uyarı ve inceleme sistemi. .NET 11, React/TypeScript ve PostgreSQL. Windows Server 2022'ye doğrudan servis kurulumu hedeflenir. Active Directory kurulumu gerekmez; mümkünse domain controller üzerinde çalıştırmayın.
 
 ## İçerik
 
@@ -16,7 +16,7 @@ Yerel sunucuda çalışan Microsoft 365 erken uyarı ve inceleme sistemi. .NET 1
 
 ## Adım adım kurulum — Windows Server 2022
 
-Bu bölüm mevcut **RC.3** paketinin gerçek setup alanlarına göre hazırlanmıştır. Önce PostgreSQL, DNS/HTTPS ve Entra bilgilerini hazırlayın; sonra setup'ı doldurun. Entra işlemlerini daha sonra yapmak isterseniz dosyalar ve DB önceden hazırlanabilir, ancak eksik Entra alanlarıyla servis başlatılmaz. Sihirbaz tekrar açıldığında eski bilgileri otomatik doldurmaz.
+Bu bölüm mevcut **RC.4** paketinin gerçek setup alanlarına göre hazırlanmıştır. Önce PostgreSQL, DNS/HTTPS ve Entra bilgilerini hazırlayın; sonra setup'ı doldurun. Entra işlemlerini daha sonra yapmak isterseniz dosyalar ve DB önceden hazırlanabilir, ancak eksik Entra alanlarıyla servis başlatılmaz. Sihirbaz tekrar açıldığında eski bilgileri otomatik doldurmaz.
 
 Kurulum sırası: **paket → DNS/HTTPS ve port → PostgreSQL → Entra Web → Collector → mail kapsamı → isteğe bağlı müdahale/SMTP → setup → bağlantı testleri**.
 
@@ -41,7 +41,7 @@ Entra yönetici ekranına erişebilmek, sign-in log API'si ve risk verileri içi
 
 ### 2. Doğru paketi indirin ve klasörleri ayırın
 
-1. [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
+1. Önce [GitHub Releases](https://github.com/NWQK/skyart-guard/releases) bölümündeki **v1.0.0-rc.4** prerelease'in Windows ZIP ve SHA256SUMS dosyalarını tercih edin. Yayın tamamlanmamışsa veya build artifact'i gerekiyorsa [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
 2. Başarılı çalışmayı açın. **Artifacts → SkyartGuard-Windows** dosyasını indirin. GitHub oturumu gerekebilir; artifact saklama süresi dolmuşsa yeni paketleme çalışması gerekir.
 3. Artifact arşivini, ardından içindeki `SkyartGuard-...-win-x64.zip` dosyasını açın. Setup'ı ZIP içinden çalıştırmayın.
 4. Örneğin `C:\SkyartGuard-Paket` altında şu yapıyı görmelisiniz:
@@ -60,7 +60,7 @@ C:\SkyartGuard-Paket\
 
 **Code → Download ZIP hazır kurulum değil, kaynak koddur.** Sertifika/parola/ek dosyaları paket klasörüne koymayın; paket doğrulaması manifest dışındaki dosyaları reddeder. Örneğin sertifikalar için ayrı, erişimi sınırlı `C:\SkyartGuard-Secrets` kullanın.
 
-RC.3 geliştirme paketi **imzasızdır**. Setup SHA256 dosya bütünlüğünü kontrol eder; bu yayıncı kimliği doğrulaması değildir. İmzalı paket ve güvenilir güncelleyici için [güncelleme rehberini](docs/UPDATES.md) okuyun. Yalnızca kaynağını doğruladığınız paketi çalıştırın.
+RC.4 geliştirme paketi **imzasızdır**. Setup SHA256 dosya bütünlüğünü kontrol eder; bu yayıncı kimliği doğrulaması değildir. İmzalı paket ve güvenilir güncelleyici için [güncelleme rehberini](docs/UPDATES.md) okuyun. Yalnızca kaynağını doğruladığınız paketi çalıştırın.
 
 ### 3. Panel adresini ve portunu seçin
 
@@ -158,7 +158,7 @@ Description alanına tablodaki açıklamayı yazabilirsiniz. Ardından:
 3. İlk pilotta sadece IT yöneticisini atayın. İkinci bir test hesabıyla rol ayrımını doğrulayın. Rol değişikliklerinden sonra panelden çıkıp yeniden giriş yapın; eski cookie'de eski rol kalabilir.
 4. Şirketin MFA / Conditional Access politikasını bu panel oturumuna uygun uygulayın. Bir gruba atama kullanılacaksa ilgili lisans ve grup atama koşullarını ayrıca doğrulayın.
 
-`Skyart.ScopedViewer` için hedef kullanıcı GUID listesi ayrıca `ViewerScopes` yapılandırmasında bulunmalıdır. RC.3 setup'ında bu liste için alan yoktur; kapsam yapılandırılmadan bu rolü kullanmayın. Aynı kişiye `Skyart.Viewer` da verirseniz bütün kayıtları görür. Yöneticiye bildirim maili göndermek, ona kendiliğinden panel rolü vermez. Ayrıntılar: [Entra rehberi](docs/ENTRA.md).
+`Skyart.ScopedViewer` için hedef kullanıcı GUID listesi ayrıca `ViewerScopes` yapılandırmasında bulunmalıdır. RC.4 setup'ında bu liste için alan yoktur; kapsam yapılandırılmadan bu rolü kullanmayın. Aynı kişiye `Skyart.Viewer` da verirseniz bütün kayıtları görür. Yöneticiye bildirim maili göndermek, ona kendiliğinden panel rolü vermez. Ayrıntılar: [Entra rehberi](docs/ENTRA.md).
 
 ### 7. Log / mail uygulamasını oluşturun — `Skyart Guard Collector`
 
@@ -359,7 +359,7 @@ Invoke-WebRequest 'https://guard.skyart.local:7443/health/ready' -UseBasicParsin
 5. Aynı sayfada **Gerçek test e-postası** alanına kontrolünüzdeki bir alıcıyı girin; önce Microsoft kanalını deneyin, sonra yapılandırdıysanız yedek SMTP'yi seçin. Sağlayıcının kabulünü ve alıcının gelen kutusunu ayrıca doğrulayın.
 6. **Bildirimler** bölümünde gerçek IT alıcı kuralını oluşturun; hesap kapsamını, olay türlerini, minimum önem seviyesini ve kanalı seçip **Değişiklikleri kaydet** deyin. **Alıcılar varsayılan boştur.** Gönderici mailbox'ını setup'a yazmak IT'ye otomatik bildirim kuralı oluşturmaz.
 7. **Bildirim teslimatları** ekranında gerçek olay bildirimlerini inceleyin. `Sağlayıcı kabul etti`, okunma/gelen kutusuna teslim garantisi değildir. Bağlantı merkezinin anlık test maili doğrudan gönderilir ve audit'e yazılır; normal outbox listesinde görünmek zorunda değildir.
-8. **Özetler ve lisanslar** bölümünde günlük/haftalık özet alıcılarını ve saatlerini ekleyin. Lisans adı/yenileme günü/satın alma alıcılarını girin; **Lisans takibini ve hatırlatmalarını etkinleştir** anahtarını açıp kaydedin. RC.3'te lisans takibi başlangıçta kapalıdır. Tarihler elle girilir; gerçek partner bitişi otomatik doğrulanmaz.
+8. **Özetler ve lisanslar** bölümünde günlük/haftalık özet alıcılarını ve saatlerini ekleyin. Lisans adı/yenileme günü/satın alma alıcılarını girin; **Lisans takibini ve hatırlatmalarını etkinleştir** anahtarını açıp kaydedin. RC.4'te lisans takibi başlangıçta kapalıdır. Tarihler elle girilir; gerçek partner bitişi otomatik doğrulanmaz.
 9. **Sistem ve güvenlik** bölümünde korunan hesapları, saklama sürelerini ve müdahale sınırını kontrol edin. İlk pilotta **acil durdurma açık, bütün kurallar Observe/gözlem modunda** kalsın.
 10. Sıradan bir test hesabıyla kontrollü başarısız giriş yapın; kaydın ve doğru bildirimin geldiğini doğrulayın. Microsoft logları gecikmeli gelebilir. Gerçek şirket kullanıcılarını bilerek kilitleyecek testler yapmayın.
 
@@ -381,11 +381,11 @@ Invoke-WebRequest 'https://guard.skyart.local:7443/health/ready' -UseBasicParsin
 | DB hata / permission denied | Runtime ve migrator hesapları karıştı mı, migration uygulandı mı, setup tablo izinlerini verebildi mi? |
 | Port değişikliğinden sonra giriş bozuldu | Setup portu, Entra Web redirect URI ve tarayıcı adresi birlikte güncellendi mi? |
 
-Setup tam bir bağımlılık/port/disk ön kontrol merkezi değildir. Bir kurulumu başarısız oldu diye tekrar tekrar çalıştırmadan hata mesajını inceleyin. PostgreSQL verilerini silmeyin ve TLS/MFA/firewall kontrollerini devre dışı bırakmayın. Servisin kalıcı log sağlayıcısı, DB yedekleme/geri yükleme ve bağımsız watchdog kabul testinin parçasıdır.
+Setup x64/Windows build, en az 1 GB boş disk, panel portu çakışması ve HTTPS sertifikası tarihlerini kontrol eder; bütün Entra/mail/ağ gereksinimlerini doğruladığı anlamına gelmez. Bir kurulumu başarısız oldu diye tekrar tekrar çalıştırmadan hata mesajını inceleyin. PostgreSQL verilerini silmeyin ve TLS/MFA/firewall kontrollerini devre dışı bırakmayın. Servisin kalıcı log sağlayıcısı, DB yedekleme/geri yükleme ve bağımsız watchdog kabul testinin parçasıdır.
 
 ### 14. İsteğe bağlı gelişmiş özellikler ve yenileme
 
-- **Inbox rule kontrolü:** RC.3 setup'ı `InboxRulesEnabled=false` ve boş `MailboxIds` yazar; panelde bu connector'u açan alan yoktur. `MailboxSettings.Read` application yetkisini dar mailbox kapsamıyla hazırlamak tek başına taramayı başlatmaz. Guard yapılandırmasında ilgili alanlar korumalı biçimde ayrıca düzenlenmelidir; bu ileri adım tamamlanmadıysa özelliği aktif kabul etmeyin. [Entra rehberi](docs/ENTRA.md).
+- **Inbox rule kontrolü:** RC.4 setup'ı `InboxRulesEnabled=false` ve boş `MailboxIds` yazar; panelde bu connector'u açan alan yoktur. `MailboxSettings.Read` application yetkisini dar mailbox kapsamıyla hazırlamak tek başına taramayı başlatmaz. Guard yapılandırmasında ilgili alanlar korumalı biçimde ayrıca düzenlenmelidir; bu ileri adım tamamlanmadıysa özelliği aktif kabul etmeyin. [Entra rehberi](docs/ENTRA.md).
 - **ScopedViewer:** `ViewerScopes` haritası ayrıca yapılandırılmadan sadece rolü atamayın; setup yeniden çalıştırıldığında bu ileri ayarları otomatik koruduğunu varsaymayın.
 - **Sır / sertifika yenileme:** Web client secret, Collector/Response sertifikası ve HTTPS sertifikasının sürelerini kasada takip edin. Entra'ya yeni public sertifikayı yükleyip yeni PFX/parolayla setup'ı yeniden tamamlayın; log/mail testinden sonra eski credential'ı kontrollü kaldırın. Eskiyi önce silerek çalışan kurulumu kesmeyin.
 - **Port veya DNS değişikliği:** İç DNS, HTTPS sertifikası, setup alanları ve Web redirect URI birlikte güncellenir. Bu sürümde çalışan servisin portunu panelden değiştirme alanı yoktur.
@@ -417,7 +417,7 @@ Yerel demo için `docs/DEVELOPMENT.md` belgesini izleyin. Demo yalnızca Develop
 
 ```powershell
 # Windows dağıtımını yeniden üretir; self-contained .NET runtime dahildir.
-.\scripts\Build-Release.ps1 -Version 1.0.0-rc.3
+.\scripts\Build-Release.ps1 -Version 1.0.0-rc.4
 ```
 
 ## Yapı
@@ -444,7 +444,7 @@ tests/SkyartGuard.Tests          Kural ve gerçek PostgreSQL testleri
 - Bildirimler anlık önem filtresi ve cooldown ile yönlendirilir. Günlük/haftalık özetler panelden ayrıca yapılandırılır. Scoped alıcı, çok hesaplı olayda yalnızca bütün hesapları kapsamındaysa mail alır; veri sızıntısını önlemek için kısmi olay özeti oluşturulmaz.
 - Saklama temizliği saatlik, sınırlı gruplar hâlindedir; yoğun birikimde tam silinme gecikebilir. Yedeklerin saklama politikası ayrıdır. Silinmiş Entra kayıtları uygulama tarafından geri getirilemez.
 - PostgreSQL erişilemezse DB tabanlı outbox da kullanılamaz. Bağımsız Windows watchdog bu durum için ayrıca kurulmalıdır (`docs/OPERATIONS.md`).
-- DPAPI sunucu yöneticisine karşı koruma sağlamaz; yönetici ve servis güvenliği şarttır. RC.3 geliştirme paketi imzasızdır; yayıncı sertifikası sağlandığında imzalı paket üretimi desteklenir.
+- DPAPI sunucu yöneticisine karşı koruma sağlamaz; yönetici ve servis güvenliği şarttır. RC.4 geliştirme paketi imzasızdır; yayıncı sertifikası sağlandığında imzalı paket üretimi desteklenir.
 
 Marka logosu şirketin talebiyle [resmi Skyart sitesinden](https://www.skyart.com/) alınmıştır. Kaynak: `https://www.skyart.com/cdn/Delivery/Public/Theme/default/dist/assets/images/logo.svg`.
 
@@ -452,4 +452,13 @@ Marka logosu şirketin talebiyle [resmi Skyart sitesinden](https://www.skyart.co
 
 Bağlantı test merkezi, olay sorumlusu/son tarih ve gecikme bildirimi, kapsamlı günlük/haftalık yönetici özetleri, elle tanımlanan aylık lisans yenileme gününe 7 ve 5 gün kala satın alma hatırlatmaları eklendi. Detaylar ve yükseltme: [operasyon özellikleri](docs/OPERATIONS-FEATURES.md).
 
-RC.3: teslimat geçmişi ve filtreler, lisans takvimi/genel kapatma anahtarı, ayar taslak koruması, SQL ile daraltılan analiz ve doğrulanmış paket güncelleme altyapısı. [Güncelleme rehberi](docs/UPDATES.md). Kod imzalama sertifikası henüz tanımlanmadığı için dağıtılan RC.3 geliştirme paketi imzasızdır.
+RC.4: teslimat geçmişi ve filtreler, lisans takvimi/genel kapatma anahtarı, ayar taslak koruması, SQL ile daraltılan analiz ve doğrulanmış paket güncelleme altyapısı. [Güncelleme rehberi](docs/UPDATES.md). Kod imzalama sertifikası henüz tanımlanmadığı için dağıtılan RC.4 geliştirme paketi imzasızdır.
+
+
+## RC.4 — bağımlılık bakımı ve periyodik kontrol
+
+Yeni paket .NET 11.0.1 runtime içerir; SDK 11.0.101 ile üretilir. Kütüphaneler son kararlı doğrudan sürümlerine taşındı; Legacy xUnit 2 yerine xUnit v3 / Microsoft.Testing.Platform kullanılır. Test komutu: `dotnet test --solution SkyartGuard.slnx`. Dolaylı paketler üst kütüphanelerin desteklediği aralıklarda çözülür; sırf en büyük numara için bütün transitive major sürümler zorla geçersiz kılınmaz. Güvenlik düzeltmesi için Microsoft.Bcl.Cryptography 11.0.1 ayrıca sabitlenmiştir.
+
+Yönetici panelindeki **Kütüphane güncelliği** sayfası kontrol aralığı (varsayılan 24 saat), manuel kontrol, kurulu/son sürümler, kaynak hataları ve güvenlik eşleşmelerini gösterir. Gerçek güvenlik eşleşmeleri etkin IT alıcı kurallarına göre olay/bildirim üretir; program kendi DLL'lerini otomatik değiştirmez. [Periyodik kontrol rehberi](docs/DEPENDENCY-MONITOR.md).
+
+RC.3'ten RC.4'e DB şeması 3 → 4 değişir. Önce yedek alın; yeni paketin **Setup.cmd** akışını kullanın. Eski dosya güncelleyicisiyle şema değişikliğini atlamayın. [RC.4 sürüm notları](docs/RELEASE-1.0.0-rc.4.md) · [Bugünkü şirket pilotu kabul listesi](docs/PILOT-CHECKLIST.md).

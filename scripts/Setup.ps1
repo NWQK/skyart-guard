@@ -66,14 +66,22 @@ Field 'OpsRecipients' 'Servis kesintisi yedek alıcıları (virgülle)'
 $window.FindName('InstallButton').Add_Click({
  $button=$window.FindName('InstallButton');$button.IsEnabled=$false
  try {
+  if(![Environment]::Is64BitOperatingSystem-or![Environment]::Is64BitProcess){throw 'Windows x64 ve 64-bit PowerShell gerekli.'}
+  $os=Get-CimInstance Win32_OperatingSystem
+  if([int]$os.BuildNumber-lt 20348){throw 'Bu paket Windows Server 2022 veya daha yeni desteklenen Windows sürümü gerektirir.'}
+  $drive=Get-PSDrive -Name ([IO.Path]::GetPathRoot($InstallPath).TrimEnd(':\')) -ErrorAction Stop
+  if($drive.Free-lt 1GB){throw 'Kurulum diski üzerinde en az 1 GB boş alan gerekli.'}
   foreach($k in @('Database','DbUser','MigrationUser')){if((Value $k)-notmatch '^[a-z][a-z0-9_]{2,62}$'){throw "$k yalnızca küçük harf, rakam ve alt çizgi içermeli."}}
   foreach($k in @('DbPassword','MigrationPassword')){if((Value $k).Length-lt 16){throw 'Veritabanı parolaları en az 16 karakter olmalı.'}}
   if((Value 'DbPassword')-eq(Value 'MigrationPassword')){throw 'Uygulama ve migration parolaları farklı olmalı.'}
   if(!(Test-Path (Value 'Psql'))){throw 'psql.exe bulunamadı.'}
   if((Value 'Hostname')-notmatch '^[a-zA-Z0-9.-]+$'){throw 'Panel DNS adı geçersiz.'}
   $port=[int](Value 'Port');if($port-lt 1024-or$port-gt 65535){throw 'Panel portu 1024–65535 arasında olmalı.'}
+  $currentService=Get-CimInstance Win32_Service -Filter "Name='SkyartGuard'" -ErrorAction SilentlyContinue
+  $listeners=@(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+  if(@($listeners|Where-Object{!$currentService-or$_.OwningProcess-ne$currentService.ProcessId}).Count){throw 'Panel portu başka bir uygulama tarafından kullanılıyor. Başka boş port seçin.'}
   $tls=New-Object Security.Cryptography.X509Certificates.X509Certificate2((Value 'TlsPath'),(Value 'TlsPassword'))
-  if(!$tls.HasPrivateKey-or$tls.NotAfter-lt(Get-Date)){throw 'Geçerli özel anahtarlı HTTPS sertifikası gerekli.'}
+  if(!$tls.HasPrivateKey-or$tls.NotAfter-lt(Get-Date)-or$tls.NotBefore-gt(Get-Date)){throw 'Geçerli özel anahtarlı HTTPS sertifikası gerekli.'}
   $data=Join-Path $env:ProgramData 'SkyartGuard';New-Item -ItemType Directory -Force $data|Out-Null
   & icacls.exe $data /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
   if($LASTEXITCODE-ne 0){throw 'Yapılandırma dizini izinleri ayarlanamadı.'}
@@ -113,7 +121,7 @@ $window.FindName('InstallButton').Add_Click({
 GRANT USAGE ON SCHEMA public TO $appUser;
 GRANT SELECT ON schema_versions TO $appUser;
 GRANT SELECT,INSERT ON signins,audit TO $appUser;
-GRANT SELECT,INSERT,UPDATE ON configuration,checkpoints,incidents,actions,outbox,dispatch_keys,license_renewals TO $appUser;
+GRANT SELECT,INSERT,UPDATE ON configuration,checkpoints,incidents,actions,outbox,dispatch_keys,license_renewals,dependency_health TO $appUser;
 GRANT EXECUTE ON FUNCTION guard_cleanup(integer,integer) TO $appUser;
 "@;$grants | & (Value 'Psql') -h (Value 'DbHost') -p (Value 'DbPort') -U (Value 'MigrationUser') -d (Value 'Database') -v ON_ERROR_STOP=1;if($LASTEXITCODE-ne 0){throw 'Uygulama tablo izinleri verilemedi.'}}finally{$env:PGPASSWORD=$oldPassword}
   $bytes=[Text.Encoding]::UTF8.GetBytes(($config|ConvertTo-Json -Depth 12));$encrypted=[Security.Cryptography.ProtectedData]::Protect($bytes,[Text.Encoding]::UTF8.GetBytes('SkyartGuard-v1'),[Security.Cryptography.DataProtectionScope]::LocalMachine)

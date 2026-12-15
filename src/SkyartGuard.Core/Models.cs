@@ -11,7 +11,7 @@ public enum Severity
 }
 public enum RuleKind
 {
-    FailedUser, PasswordSpray, TenantBurst, SuccessAfterFailures, DeviceCount, NewDevice, DirectoryChange, MailForwarding
+    FailedUser, PasswordSpray, TenantBurst, SuccessAfterFailures, DeviceCount, NewDevice, DirectoryChange, MailForwarding, SecurityUpdate
 }
 public enum IncidentStatus
 {
@@ -136,6 +136,8 @@ public sealed record MonitorSettings
     public string[] ProtectedUserIds { get; init; } = [];
     public DetectionRule[] Rules { get; init; } = DefaultRules();
     public NotificationRoute[] Routes { get; init; } = [];
+    public bool UpdateChecksEnabled { get; init; } = true;
+    public int UpdateCheckHours { get; init; } = 24;
     public bool LicenseMonitoringEnabled { get; init; }
     public LicenseSchedule[] Licenses { get; init; } = [];
     public DigestSchedule[] Digests { get; init; } = [];
@@ -153,6 +155,7 @@ public sealed record MonitorSettings
     ];
     public void Validate()
     {
+        if (UpdateCheckHours is < 1 or > 168) throw new ArgumentException("Bağımlılık kontrol aralığı 1–168 saat olmalı.");
         if (PollSeconds is < 10 or > 3600 || OverlapMinutes is < 1 or > 1440 || MaxBatchMinutes <= OverlapMinutes || MaxBatchMinutes > 1440 || InitialLookbackMinutes is < 1 or > 10080)
             throw new ArgumentException("Toplama süreleri geçersiz.");
         if (RawRetentionDays is < 7 or > 730 || IncidentRetentionDays < RawRetentionDays || IncidentRetentionDays > 3650 || DeviceBaselineDays is < 1 or > 90 || StaleAfterMinutes < 2 || MaxActionsPerHour is < 1 or > 20)
@@ -173,7 +176,7 @@ public sealed record MonitorSettings
             OperationPolicy.Emails(d.Recipients);
         }
         foreach (var r in Rules)
-        if (!Enum.IsDefined(r.Kind) || !Enum.IsDefined(r.Severity) || !Enum.IsDefined(r.Mode) || !Enum.IsDefined(r.Action) || r.WindowMinutes is < 1 or > 10080 || r.WindowMinutes > RawRetentionDays * 1440 || r.Threshold is < 1 or > 100000 || r.CooldownMinutes is < 1 or > 1440 || r.Name.Length is < 1 or > 160 || r.ExcludedUserIds.Length > 500 || r.IncludedUserIds.Length > 500)
+        if (r.Kind == RuleKind.SecurityUpdate || !Enum.IsDefined(r.Kind) || !Enum.IsDefined(r.Severity) || !Enum.IsDefined(r.Mode) || !Enum.IsDefined(r.Action) || r.WindowMinutes is < 1 or > 10080 || r.WindowMinutes > RawRetentionDays * 1440 || r.Threshold is < 1 or > 100000 || r.CooldownMinutes is < 1 or > 1440 || r.Name.Length is < 1 or > 160 || r.ExcludedUserIds.Length > 500 || r.IncludedUserIds.Length > 500)
             throw new ArgumentException("Kural ayarları geçersiz.");
         foreach (var r in Routes)
         {

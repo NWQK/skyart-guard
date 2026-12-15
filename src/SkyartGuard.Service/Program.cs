@@ -38,7 +38,7 @@ if (args.Contains("--migrate"))
     await using var tx = await c.BeginTransactionAsync();
     await using (var l = new NpgsqlCommand("SELECT pg_advisory_xact_lock(8192319)", c, tx))
         await l.ExecuteNonQueryAsync();
-    foreach (var name in new[] { "001_initial.sql", "002_operations.sql", "003_delivery_performance.sql" })
+    foreach (var name in new[] { "001_initial.sql", "002_operations.sql", "003_delivery_performance.sql", "004_dependency_health.sql" })
     {
         using var stream = typeof(PgStore).Assembly.GetManifestResourceStream("SkyartGuard.Infrastructure." + name) ?? throw new InvalidOperationException("Migration resource missing.");
         using var reader = new StreamReader(stream);
@@ -46,7 +46,7 @@ if (args.Contains("--migrate"))
         await cmd.ExecuteNonQueryAsync();
     }
     await tx.CommitAsync();
-    Console.WriteLine("Schema version 3 ready.");
+    Console.WriteLine("Schema version 4 ready.");
     return;
 }
 string authority = $"https://login.microsoftonline.com/{connection.TenantId}/v2.0";
@@ -63,6 +63,9 @@ builder.Services.AddSingleton<INotificationSender, NotificationSender>();
 builder.Services.AddSingleton<DetectionEngine>();
 builder.Services.AddSingleton<HealthState>();
 builder.Services.AddSingleton<ConnectionDiagnostics>();
+builder.Services.AddSingleton<IDependencyChecker>(_ => new DependencyChecker(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(20) }, DependencyChecker.InstalledCatalog()));
+builder.Services.AddSingleton<DependencyWorker>();
+builder.Services.AddHostedService(sp=>sp.GetRequiredService<DependencyWorker>());
 builder.Services.AddSingleton<ResponseService>();
 builder.Services.AddSingleton<MonitoringWorker>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MonitoringWorker>());
@@ -138,6 +141,8 @@ api.MapGet("/licenses/renewals", async (HttpContext c, IStore store) => Results.
 api.MapPost("/licenses/{id:guid}/renew", async (Guid id, RenewalInput input, HttpContext c, IStore store) => { await store.MarkRenewed(id, input.Period, Actor(c), c.RequestAborted); return Results.Ok(); }).RequireAuthorization("Admin");
 api.MapPost("/connections/test", async (HttpContext c, ConnectionDiagnostics tests, IStore store) => { var result = await tests.Check(c.RequestAborted); await store.Audit(Actor(c), "connection.test", "system", string.Join("; ", result.Select(x => x.Name + "=" + x.Status)), c.RequestAborted); return Results.Ok(result); }).RequireAuthorization("Admin");
 api.MapPost("/connections/mail", async (MailTestInput input, HttpContext c, ConnectionDiagnostics tests, IStore store) => { await store.Audit(Actor(c), "connection.mail.request", input.Recipient, input.Backup ? "Backup" : "Microsoft", c.RequestAborted); await tests.TestMail(input.Recipient, input.Backup, c.RequestAborted); await store.Audit(Actor(c), "connection.mail.accepted", input.Recipient, "Provider accepted; inbox delivery not verified", c.RequestAborted); return Results.Ok(new { message = "Sağlayıcı gönderimi kabul etti. Gelen kutusunu ayrıca kontrol edin." }); }).RequireAuthorization("Admin");
+api.MapGet("/dependencies", async (HttpContext c,IStore store) => Results.Ok(await store.DependencyHealth(c.RequestAborted))).RequireAuthorization("Admin");
+api.MapPost("/dependencies/check", async (HttpContext c,IStore store,DependencyWorker worker) => { if(connection.Demo) throw new ArgumentException("Demo modunda dış kaynaklara kontrol isteği gönderilmez."); if(!(await store.Settings(c.RequestAborted)).UpdateChecksEnabled)throw new ArgumentException("Önce bağımlılık kontrollerini etkinleştirin."); worker.Wake();await store.Audit(Actor(c),"dependency.request","installed-catalog","Manual request",c.RequestAborted);return Results.Accepted(); }).RequireAuthorization("Admin");
 var staticPath = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 if (Directory.Exists(staticPath)) { app.UseDefaultFiles(); app.UseStaticFiles(); app.MapFallbackToFile("index.html"); }
 await app.RunAsync();

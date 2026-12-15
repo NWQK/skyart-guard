@@ -2,7 +2,7 @@
 $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath($Root)
 $files=@(Get-ChildItem -LiteralPath $Root -File -Recurse|Where-Object{$_.Name-notin @('package-manifest.json','package-manifest.p7s')}|Sort-Object FullName|ForEach-Object{@{path=$_.FullName.Substring($Root.TrimEnd([IO.Path]::DirectorySeparatorChar).Length+1).Replace('\','/');sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}})
-$json=@{schema=1;version=$Version;databaseSchema=3;files=$files}|ConvertTo-Json -Depth 5
+$json=@{schema=1;version=$Version;databaseSchema=4;files=$files}|ConvertTo-Json -Depth 5
 $path=Join-Path $Root 'package-manifest.json'
 [IO.File]::WriteAllText($path,$json,(New-Object Text.UTF8Encoding $false))
 if($SigningCertificateThumbprint){

@@ -25,7 +25,7 @@ public sealed partial class PgStore(NpgsqlDataSource source) : IStore
     {
         await using var c = await source.OpenConnectionAsync(ct);
         await using var cmd = Command(c, "SELECT version FROM schema_versions ORDER BY version DESC LIMIT 1");
-        if (Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) != 3)
+        if (Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) != 4)
             throw new InvalidOperationException("Database migration required.");
         await using var seed = Command(c, "INSERT INTO configuration(id,version,payload) VALUES(1,1,@p::jsonb) ON CONFLICT(id) DO NOTHING", null, ("p", Json(new MonitorSettings())));
         await seed.ExecuteNonQueryAsync(ct);

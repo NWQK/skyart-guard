@@ -4,19 +4,20 @@ on:
     inputs:
       version:
         description: Package version
-        default: 1.0.0-rc.3
+        default: 1.0.0-rc.4
         required: true
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
   package:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - shell: pwsh
@@ -27,7 +28,25 @@ jobs:
           ./scripts/Build-Release.ps1 -Version $env:PACKAGE_VERSION
       - shell: pwsh
         run: ./scripts/Test-Package.ps1
-      - uses: actions/upload-artifact@v4
+      - shell: pwsh
+        run: |
+          Get-ChildItem artifacts/*.zip | ForEach-Object { $h=Get-FileHash $_.FullName -Algorithm SHA256; "$($h.Hash.ToLowerInvariant())  $($_.Name)" } | Set-Content artifacts/SHA256SUMS.txt -Encoding ASCII
+      - uses: actions/upload-artifact@v7
         with:
           name: SkyartGuard-Windows
-          path: artifacts/*.zip
+          path: |
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt
+      - name: Publish verified prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_VERSION: ${{ inputs.version }}
+        run: |
+          $verified=gh run list --repo $env:GITHUB_REPOSITORY --workflow ci.yml --commit $env:GITHUB_SHA --status success --json databaseId --jq length
+          if($LASTEXITCODE-ne 0-or[int]$verified-lt 1){throw 'This commit must pass Verify before release publication.'}
+          $notes="docs/RELEASE-$env:PACKAGE_VERSION.md"
+          if(!(Test-Path $notes)){throw 'Release notes for this version are required.'}
+          $tag="v$env:PACKAGE_VERSION"
+          gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Skyart Guard $env:PACKAGE_VERSION" --prerelease --notes-file $notes "artifacts/SkyartGuard-$env:PACKAGE_VERSION-win-x64.zip" artifacts/SHA256SUMS.txt
+          if($LASTEXITCODE-ne 0){throw 'Release publication failed; existing versions are not overwritten.'}

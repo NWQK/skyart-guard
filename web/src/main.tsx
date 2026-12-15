@@ -34,6 +34,7 @@ import {
 import { request, time, kinds, levels, statuses } from "./api";
 import type { Incident, Log, Rule, Route, Settings, Dashboard } from "./api";
 import "./styles.css";
+import { Dependencies } from "./Dependencies";
 import { Deliveries } from "./Deliveries";
 import { Operations, ConnectionCenter } from "./Operations";
 type Auth = {
@@ -54,6 +55,7 @@ const nav = [
     ["operations", "Özetler ve lisanslar", Clock],
     ["connections", "Bağlantı testleri", Radio],
     ["audit", "Denetim geçmişi", ScrollText],
+    ["dependencies", "Kütüphane güncelliği", Shield],
     ["system", "Sistem ve güvenlik", Server],
 ] as const;
 function App() {
@@ -248,6 +250,7 @@ function App() {
                                     "deliveries",
                                     "operations",
                                     "connections",
+                                    "dependencies",
                                     "audit",
                                     "system",
                                 ].includes(x[0]),
@@ -442,6 +445,8 @@ function App() {
                                             rules: "Tespit eşiklerini, süreleri ve müdahale davranışlarını yapılandırın.",
                                             notifications:
                                                 "Doğru olayları, doğru kişilere ve kanallara ulaştırın.",
+                                            dependencies:
+                                                "Periyodik paket sürümü ve güvenlik kontrolleri.",
                                             deliveries:
                                                 "Bekleyen, gönderilen ve başarısız bildirimlerin teslimat geçmişi.",
                                             operations:
@@ -478,6 +483,7 @@ function App() {
                             "notifications",
                             "system",
                             "operations",
+                            "dependencies",
                         ].includes(tab) &&
                             settings && (
                                 <button
@@ -505,6 +511,13 @@ function App() {
                     )}
                     {tab === "logs" && (
                         <Logs onError={setError} scope={auth.scope} />
+                    )}
+                    {tab === "dependencies" && settings && admin && (
+                        <Dependencies
+                            settings={settings}
+                            update={setSettings}
+                            onError={setError}
+                        />
                     )}
                     {tab === "deliveries" && admin && (
                         <Deliveries onError={setError} />
@@ -540,7 +553,9 @@ function App() {
                             <Shield size={13} />
                             SKYART GUARD
                         </span>
-                        <span>UTC kayıt · Türkiye saati gösterim · v1.0</span>
+                        <span>
+                            UTC kayıt · Türkiye saati gösterim · v1.0.0-rc.4
+                        </span>
                     </footer>
                 </main>
             </div>

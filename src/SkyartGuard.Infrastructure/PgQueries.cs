@@ -3,6 +3,18 @@ using SkyartGuard.Core;
 namespace SkyartGuard.Infrastructure;
 public sealed partial class PgStore
 {
+    public async Task<DependencyReport?> DependencyHealth(CancellationToken ct)
+    {
+        await using var c = await source.OpenConnectionAsync(ct);
+        await using var q = Command(c,"SELECT payload::text FROM dependency_health WHERE id=1");
+        return await q.ExecuteScalarAsync(ct) is string json ? Read<DependencyReport>(json) : null;
+    }
+    public async Task SaveDependencyHealth(DependencyReport report, CancellationToken ct)
+    {
+        await using var c = await source.OpenConnectionAsync(ct);
+        await using var q = Command(c,"INSERT INTO dependency_health VALUES(1,@p::jsonb) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload",null,("p",Json(report)));
+        await q.ExecuteNonQueryAsync(ct);
+    }
     public async Task<IReadOnlyList<SignInLog>> DetectionHistory(Guid tenant, MonitorSettings settings, DateTimeOffset now, CancellationToken ct)
     {
         var rules = settings.Rules.Where(r => r.Enabled).ToArray();
