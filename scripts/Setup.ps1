@@ -7,11 +7,11 @@ Add-Type -AssemblyName System.Windows.Forms
 $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root 'app'
 . (Join-Path $PSScriptRoot 'Verify-Package.ps1')
-. (Join-Path $PSScriptRoot 'Installer-Settings.ps1')
 $script:PreviousConfig=$null
 $trustFile=Join-Path $env:ProgramData 'SkyartGuard\trusted-publisher.txt'
 if(Test-Path $trustFile){$TrustedPublisherThumbprint=(Get-Content $trustFile -Raw).Trim()}
 $packageInfo=Test-GuardPackage -Root $root -RequireSignature:([bool]$TrustedPublisherThumbprint) -TrustedThumbprint $TrustedPublisherThumbprint
+. (Join-Path $PSScriptRoot 'Installer-Settings.ps1')
 $installedState=Join-Path $InstallPath 'installed-release.json'
 if(Test-Path $installedState){
  $installed=Get-Content $installedState -Raw|ConvertFrom-Json
