@@ -1,4 +1,6 @@
-# Entra bağlantısı — en son yapılacak adım
+# Entra bağlantısı ve izin özeti
+
+Ekran yolları, sertifika komutları ve setup alan eşleştirmesi için önce [README adım adım kurulum rehberini](../README.md#5-entrada-tenant-kimliğini-alın) kullanın.
 
 Global Administrator hesabını uygulamada kullanmayın. Üç ayrı single-tenant uygulama kaydı kullanın. Entra yönetici erişimi, gerekli log/risk lisansına sahip olunduğunu tek başına kanıtlamaz. Tenant'ta P1/P2 ve ilgili API lisans koşullarını doğrulayın.
 
@@ -17,8 +19,8 @@ Global Administrator hesabını uygulamada kullanmayın. Üç ayrı single-tenan
 
 - Application permission `AuditLog.Read.All`: kullanıcı sign-in ve directory audit kayıtları.
 - Sertifika oluşturun; yalnızca public sertifikayı Entra'ya yükleyin. Private key içeren PFX'i setup üzerinden verin. Collector ve web uygulamalarının kimliklerini karıştırmayın.
-- Bildirim gönderimi için `Mail.Send` application permission. Exchange Online application RBAC / uygun kapsam politikasıyla yalnızca belirlenen gönderici mailbox'a kısıtlayın ve kapsamı test edin.
-- İsteğe bağlı inbox rule kontrolü için `MailboxSettings.Read` application permission; Exchange kapsamını yalnızca izlenecek mailbox'larla sınırlayın. `Guard:InboxRulesEnabled=true`, `Guard:MailboxIds=[object IDs]`. MailboxIds boşsa hiçbir mailbox taranmaz.
+- Bildirim gönderimi için önerilen yöntem Exchange Online Application RBAC ile sadece gönderici mailbox kapsamında `Application Mail.Send` atamaktır; README'de tam komutlar bulunur. Bu yöntemde Entra üzerinden ayrıca tenant genelinde application `Mail.Send` vermeyin. Entra grant'ları ve Exchange RBAC yetkileri toplamsaldır; dar RBAC kapsamı mevcut geniş Entra iznini kısıtlamaz. Var olan application `Mail.Send` yöntemi kullanılacaksa uygun dar Application Access Policy ve gerçek kapsam dışı erişim testi gerekir.
+- İsteğe bağlı inbox rule kontrolü için `MailboxSettings.Read` yetkisini yalnız izlenecek mailbox'larla sınırlayın; RBAC yöntemi seçilirse `Application MailboxSettings.Read` ve dar kapsam kullanın, ayrıca tenant genelinde Entra mail izni vererek kapsamı delmeyin. `Guard:InboxRulesEnabled=true`, `Guard:MailboxIds=[object IDs]`. MailboxIds boşsa hiçbir mailbox taranmaz.
 - Admin consent verin. Önce salt okunur toplama ve gerçek kayıtlarda field coverage kontrolü yapın.
 - Graph sign-in endpoint v1.0; interactiveUser ve nonInteractiveUser olayları toplanır. Workload/service principal/managed identity girişleri ayrı kapsamdır, bu sürüm bunları kullanıcı olaylarıyla karıştırmaz.
 
@@ -39,5 +41,7 @@ Global Administrator hesabını uygulamada kullanmayın. Üç ayrı single-tenan
 5. Bağımsız SMTP alıcısına TLS ile ulaşıyor mu?
 6. Admin olmayan kullanıcı settings ve response API'lerinde 403 alıyor mu?
 7. Gerçek şirket verisiyle eşik ve yanlış alarm oranlarını gözlemleyin; sonra onay modunu açın.
+
+Exchange RBAC ile Entra grant'larının birlikte davranışı: [resmî Application RBAC belgesi](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac).
 
 Resmi kaynaklar: [Graph sign-ins](https://learn.microsoft.com/en-us/graph/api/signin-list), [Revoke sessions](https://learn.microsoft.com/en-us/graph/api/user-revokesigninsessions), [Update user](https://learn.microsoft.com/en-us/graph/api/user-update), [Inbox rules](https://learn.microsoft.com/en-us/graph/api/mailfolder-list-messagerules).

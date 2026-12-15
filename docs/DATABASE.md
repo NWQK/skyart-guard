@@ -11,7 +11,7 @@ SKYART_MIGRATION_DATABASE = (migration kullanıcısı bağlantısı; geçici ort
 SkyartGuard.Service.exe --migrate
 ```
 
-`Guard:TenantId` ve `Guard:Database` temel yapılandırması da mevcut olmalı. Windows sihirbazı bunu yapar. Aynı v1 SQL tekrar uygulandığında mevcut tabloları silmez. İleride şema değişiklikleri ayrıca sürümlenmelidir; mevcut sütunları değiştirmek için bu dosyayı elle tekrar kullanmayın.
+`Guard:TenantId` ve `Guard:Database` temel yapılandırması da mevcut olmalı. Windows sihirbazı bunu yapar. RC.3, 001/002/003 migration kaynaklarını uygular ve şema sürümü 3 bekler. Migration'lar tekrar çalıştırıldığında mevcut tabloları silmez; tablo veya sütun değişikliklerini eski migration dosyasını elle değiştirerek yapmayın. Yeni şema değişikliklerini ayrıca sürümleyin.
 
 Uygulama rolüne (rol adı örneği):
 
@@ -27,4 +27,4 @@ Temizlik dar kapsamlı SECURITY DEFINER fonksiyonuyla yapılır; uygulama hesab�
 
 Aynı sunucu için loopback ve SCRAM; farklı sunucu için `SSL Mode=VerifyFull` ve güvenilir sertifika. Bağlantı hatalarında TLS doğrulamasını kapatmayın. Migration öncesi yedek alın. Düzenli `pg_dump -Fc` ve ayrı ortamda geri yükleme denemesi yapın; parola komut satırına konmamalı. Yedekleri erişim kontrollü, şifreli ortamda saklayın.
 
-50 kullanıcı için başlangıçta partition zorunlu değildir. Kural analizi ayarlanan tarih aralığındaki kayıtları bellekte değerlendirir; hacim büyüdüğünde PostgreSQL agregasyonları ve cihaz geçmişi için ayrı özet tablo eklenmelidir. Sorgu planı ve bellek tüketimini gerçek hacimle ölçmeden kapasite garantisi vermeyin.
+50 kullanıcı için başlangıçta partition zorunlu değildir. RC.3, tenant/zaman/olay filtrelerini SQL'de uygular ve cihaz geçmişinde kullanıcı/cihaz başına son gözlemi seçer; bir aylık bütün ham geçmişi belleğe almaz. İlgili yakın zaman pencerelerinin kayıtları halen bellekte değerlendirilir; hacim büyüdüğünde ek SQL agregasyonları ve kalıcı özet tablolar değerlendirilmelidir. Sorgu planı ve bellek tüketimini gerçek hacimle ölçmeden kapasite garantisi vermeyin.
