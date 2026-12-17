@@ -52,3 +52,11 @@ try{Get-GuardWatchdogConfig $main 'C:\App'|Out-Null}catch{$rejected=$true}
 Assert $rejected 'missing SMTP cannot silently enable monitor'
 $main.Watchdog.Enabled=$false
 Assert ($null-eq(Get-GuardWatchdogConfig $main 'C:\App')) 'explicit disable permits preparation setup'
+
+$diskFailure=Resolve-GuardWatchdogDecision $null @('DiskSpaceLow') $now 10 {param($value) throw [IO.IOException]::new('isolated disk failure')}
+Assert ($diskFailure.Kind-eq 'Failure'-and$diskFailure.Problems-contains 'StatePersistenceFailed'-and!$diskFailure.StateWritable) 'disk full must not silently reset debounce forever'
+$stateFailure=Resolve-GuardWatchdogDecision $null @() $now 1 {param($value) throw [UnauthorizedAccessException]::new('isolated state ACL failure')}
+Assert ($stateFailure.Kind-eq 'Failure') 'monitor state failure must bypass grace even when app is healthy'
+$normal=Resolve-GuardWatchdogDecision $null @() $now 10 {param($value)}
+Assert ($normal.Kind-eq 'Healthy'-and$normal.StateWritable) 'successful preflight preserves normal behavior'
+'Watchdog state-persistence fault injection passed; no mail sent.'

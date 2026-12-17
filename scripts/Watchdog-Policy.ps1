@@ -53,3 +53,14 @@ function Test-GuardWatchdogState($State) {
  foreach($key in @('LastSignature','LastSent','LastFailure')){if($null-eq$State.PSObject.Properties[$key]){return $false}}
  return $State.LastSignature-is[string]
 }
+function Resolve-GuardWatchdogDecision($State,[string[]]$Problems,[DateTimeOffset]$Now,[double]$BootMinutes,[scriptblock]$Persist) {
+ $decision=Get-GuardWatchdogDecision $State $Problems $Now $BootMinutes
+ $decision|Add-Member NoteProperty Problems @($Problems)
+ $decision|Add-Member NoteProperty StateWritable $true
+ try{& $Persist $decision.State}
+ catch{
+  # No persistent debounce/cooldown is possible: fail visibly rather than wait forever at failure #1.
+  $decision.Kind='Failure';$decision.Problems=@($Problems)+@('StatePersistenceFailed');$decision.StateWritable=$false
+ }
+ return $decision
+}

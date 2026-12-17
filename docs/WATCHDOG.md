@@ -14,6 +14,7 @@ Dosyalar:
 
 - `%ProgramData%\SkyartGuard\watchdog\Watchdog.ps1` ve `Watchdog-Policy.ps1`: Program Files'tan ayrı, korumalı gözcü kopyası.
 - Aynı dizinde `config.dpapi`: ana config'ten ayrı, makineye bağlı SMTP profili.
+- `run.lock`: setup sırasında oluşturulan boş kilit dosyası; diskin sonradan dolması ilk kilit dosyasının oluşturulmasına bağımlı kalmasın diye önceden hazırlanır.
 - `state.json`: debounce/son başarılı alarm ve toparlanma durumu; sır/kullanıcı logu içermez.
 - `%ProgramData%\SkyartGuard\health\snapshot.json`: ana servis 30 saniyede bir yalnız sağlık boolean'ları/zamanı yazar. Hesap, mail gövdesi, token veya parola içermez; HTTP üzerinden servis edilmez.
 
@@ -34,6 +35,7 @@ Ana `config.dpapi` bozulsa, DB çalışmasa veya Program Files uygulama dosyası
 | Bildirim çalışanı | `DeliveryWorkerStale` | Son tamamlanan gönderim turu 2 dakikadan eski. |
 | Kuyruk/gönderim | `DeliveryUnhealthy` | Pending en az 10 dakika bekliyor veya son 1 saatte Pending/Failed üzerinde kayıtlı mail hata denemesi var. |
 | Uygulama/config diski | `DiskSpaceLow` | ProgramData/kurulum diskinde boş alan 1 GB altında veya %5 altında. Uzak/başka PG diski envanteri otomatik bulunmaz. |
+| Gözcü durum yazımı | `StatePersistenceFailed` | Debounce/cooldown dosyası yazılamadı. Sayaçta sessiz kalmak yerine ilk kontrolde alarm denenir; kalıcı yazım yokken tekrarlı bildirim olabilir. |
 | Açık kullanıcı testi | `WatchdogTest` | Yerel yöneticinin -TestNotification testi; gerçek arıza/kalıcı state değişikliği değildir. |
 
 Mail ilk hata denemesi outbox'a yazılınca gösterge oluşabilir; sadece 8 denemenin bitmesi beklenmez. Yeni problem görülene kadar bilinmeyen SMTP/Graph gönderim yetkisini kusursuz önceden sınayan bir test değildir. Hiç gönderim yapılmadıysa yanlış mail yetkisi ilk kullanımda fark edilebilir.
@@ -44,6 +46,7 @@ Mail ilk hata denemesi outbox'a yazılınca gösterge oluşabilir; sadece 8 dene
 - Grace sonrası **iki ardışık başarısız örnek**: görevin çalıştığı varsayımıyla yeni engelin fark edilmesi genelde 1–2 dakika + HTTP/SMTP süreleri. Bu anlık/garantili teslim SLA'sı değildir.
 - Aynı neden sürerse **60 dakikada bir** hatırlatma; farklı neden eklenirse cooldown beklenmeden yeni alarm adayı.
 - Sağlıklı örnek sonrasında bir **toparlanma bildirimi**. Gösterge normalleşmesi, eski Failed mailin teslim edildiği veya bilinmeyen Graph aksiyonunun geri alındığı anlamına gelmez. Son bir saatlik hata penceresi zamanla düşebilir; geçmiş işler ayrıca incelenir.
+- Gözcünün state dosyası yazılamazsa grace/iki-örnek bekleyişi yerine `StatePersistenceFailed` ile doğrudan bildirim denenir. Disk/ACL sorunu düzelene kadar kalıcı cooldown garanti edilemez; tekrarlı mail olabilir.
 - SMTP başarısızsa gönderilmiş işaretlenmez, sonraki dakika yeniden denenir. SMTP sağlayıcısı kabul edip state yazımı başarısızsa mükerrer bildirim olabilir; exactly-once garantisi yoktur.
 - Kendi config/SMTP/state/görev hatasında yerel Application kaydı: kaynak `SkyartGuardWatchdog`, **9101** (hata), **9102** (sağlayıcı kabulü/bilgi). Task sonucu da izlenir. Gözcünün kendi mail yolu bozuksa aynı yolun arızasını emaille bildireceği garanti edilemez.
 

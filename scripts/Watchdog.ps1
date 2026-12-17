@@ -40,8 +40,8 @@ try {
   if($path){$drive=New-Object IO.DriveInfo([IO.Path]::GetPathRoot($path));if($drive.IsReady-and($drive.AvailableFreeSpace-lt 1GB-or$drive.AvailableFreeSpace/[double]$drive.TotalSize-lt 0.05)){$low=$true}}
  }
  $problems=@(Get-GuardWatchdogProblems $(if($service){[string]$service.Status}else{'Missing'}) $live $ready $snapshot $now $low)
- $decision=Get-GuardWatchdogDecision $state $problems $now $bootMinutes
- if($TestNotification){$decision.Kind='Test';$problems=@('WatchdogTest')}
+ if($TestNotification){$decision=Get-GuardWatchdogDecision $state $problems $now $bootMinutes;$decision.Kind='Test';$problems=@('WatchdogTest')}
+ else{$decision=Resolve-GuardWatchdogDecision $state $problems $now $bootMinutes {param($value) Save-WatchdogState $value};$problems=@($decision.Problems)}
  if($decision.Kind-in @('Failure','Recovery','Test')){
   $msg=New-Object Net.Mail.MailMessage
   try {
@@ -55,7 +55,7 @@ try {
    Write-WatchdogEvent ("Watchdog sağlayıcısı bildirimi kabul etti: "+$decision.Kind+"; "+($problems -join ', ')) $false
   }finally{$msg.Dispose()}
  }
- if(!$TestNotification){Save-WatchdogState $decision.State}
+ if(!$TestNotification-and$decision.StateWritable){Save-WatchdogState $decision.State}
 }catch{
  Write-WatchdogEvent ("Watchdog kontrolü/gönderimi tamamlanamadı. Hata türü: "+$_.Exception.GetType().Name+". Ana servis, bağımsız config ve SMTP kontrol edilmeli. Ayrıntıya sır eklenmedi.")
  exit 1

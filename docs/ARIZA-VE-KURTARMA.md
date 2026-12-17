@@ -884,4 +884,4 @@ Bunlar kaynak düzeltmeleridir; şirket sunucusunda sihirbaz, ACL/UAC, SMTP ve g
 
 ## Elimde bir hata kodu veya mesajı varsa
 
-Önce [274 satırlık hata karşılaştırma listesinde](HATA-KODLARI.md) kodu/metni arayın. O satırdaki kaynak ve ilk kontrol yerini eşleştirip buradaki Sxx senaryosuna dönün. Aynı HTTP kodu panel, Graph veya proxy'de farklı neden taşır; kaynak bilinmeden yalnız sayıdan karar verilmez. [CSV](HATA-KODLARI.csv) filtrelenebilir; bu dokümantasyon uygulamaya yeni hata numarası eklemez.
+Önce [275 satırlık hata karşılaştırma listesinde](HATA-KODLARI.md) kodu/metni arayın. O satırdaki kaynak ve ilk kontrol yerini eşleştirip buradaki Sxx senaryosuna dönün. Aynı HTTP kodu panel, Graph veya proxy'de farklı neden taşır; kaynak bilinmeden yalnız sayıdan karar verilmez. [CSV](HATA-KODLARI.csv) filtrelenebilir; bu dokümantasyon uygulamaya yeni hata numarası eklemez.

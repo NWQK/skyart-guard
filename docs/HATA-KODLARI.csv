@@ -273,3 +273,4 @@ Bağımsız sağlık gözcüsü — RC.8;DiskSpaceLow;Uygulama/config disk alan�
 Bağımsız sağlık gözcüsü — RC.8;WatchdogTest;Yerel yöneticinin açık test bildirimi.;Test komutu ve bağımsız alıcı.;"Gelen kutusunu doğrulayın; gerçek arıza veya kalıcı state değişimi değil.";S60;docs/WATCHDOG.md
 Bağımsız sağlık gözcüsü — RC.8;9101 / SkyartGuardWatchdog;Gözcü kontrol/config/SMTP/state hatası.;Windows Application ve Task Scheduler.;"Bağımsız gözcü profili/SMTP/izin kontrolü; aynı bozuk kanaldan mail beklenmez.";S60;docs/WATCHDOG.md
 Bağımsız sağlık gözcüsü — RC.8;9102 / SkyartGuardWatchdog;Gözcü sağlayıcısı alarm/test/toparlanmayı kabul etti.;SMTP sağlayıcı izi ve alıcı.;"Gelen kutusunu doğrulayın; son teslim garantisi değildir.";S22, S60;docs/WATCHDOG.md
+Bağımsız sağlık gözcüsü — RC.8;StatePersistenceFailed;Gözcü durum dosyası yazılamadı.;Watchdog state, disk ve ACL.;"İlk kontrolde alarm denenir; kalıcı cooldown yokken tekrar olabilir.";S08, S60;docs/WATCHDOG.md

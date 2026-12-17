@@ -365,10 +365,11 @@ Bu liste korumaları kapatma talimatı değildir. `Acil durdurma açık.`, `Koru
 | `WatchdogTest` | Yerel yöneticinin açık test bildirimi. | Test komutu ve bağımsız alıcı. | Gelen kutusunu doğrulayın; gerçek arıza veya kalıcı state değişimi değil. | S60 |
 | `9101 / SkyartGuardWatchdog` | Gözcü kontrol/config/SMTP/state hatası. | Windows Application ve Task Scheduler. | Bağımsız gözcü profili/SMTP/izin kontrolü; aynı bozuk kanaldan mail beklenmez. | S60 |
 | `9102 / SkyartGuardWatchdog` | Gözcü sağlayıcısı alarm/test/toparlanmayı kabul etti. | SMTP sağlayıcı izi ve alıcı. | Gelen kutusunu doğrulayın; son teslim garantisi değildir. | S22, S60 |
+| `StatePersistenceFailed` | Gözcü durum dosyası yazılamadı. | Watchdog state dosyası, disk ve ACL. | İlk kontrolde alarm denenir; kalıcı cooldown yokken tekrar olabilir. Disk/izni düzeltin. | S08, S60 |
 
 ## Kapsam ve bakım
 
-Toplam **274 karşılaştırma satırı**. Birebir uygulama/script mesajları mevcut kaynaktan çıkarılmıştır; satır bağlantıları sonraki kod değişikliklerinde kayabilir. `{Type}`, dosya adı, süre ve stream gibi alanlar dinamik olabilir. Dış kod tablosu bütün Microsoft/PostgreSQL/SMTP hata evrenini kapsamaz; bulunmayan kod için aynı bileşenin resmî başvurusuna ve gerçek açıklamasına bakılır. Linux/macOS socket ve OS hata numaraları Windows'tan farklı olabilir.
+Toplam **275 karşılaştırma satırı**. Birebir uygulama/script mesajları mevcut kaynaktan çıkarılmıştır; satır bağlantıları sonraki kod değişikliklerinde kayabilir. `{Type}`, dosya adı, süre ve stream gibi alanlar dinamik olabilir. Dış kod tablosu bütün Microsoft/PostgreSQL/SMTP hata evrenini kapsamaz; bulunmayan kod için aynı bileşenin resmî başvurusuna ve gerçek açıklamasına bakılır. Linux/macOS socket ve OS hata numaraları Windows'tan farklı olabilir.
 
 Yeni hatada kayıt şablonu: zaman+saat dilimi, sürüm, bileşen, işlem/yol, HTTP/SQLSTATE/AADSTS veya görülen metin, varsa traceId, tekrar sayısı, son değişiklik, seçilen Sxx ve sonuç. Sır ve kişisel veri içeren payload kopyalamayın. Henüz yalnız türü görünen hatalar için gerekirse sonraki düzeltmede maskeli/strukturize log eklenir; bu çalışma uygulama davranışını değiştirmez.
 

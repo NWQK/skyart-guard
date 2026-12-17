@@ -45,6 +45,7 @@ function Install-GuardWatchdog($Config,[string]$InstallPath,[string]$DataPath,[s
   [IO.File]::WriteAllText($temp,[Convert]::ToBase64String($protected))
   if(Test-Path -LiteralPath $file){[IO.File]::Replace($temp,$file,$null)}else{[IO.File]::Move($temp,$file)}
  }finally{if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Force}}
+ $runLock=[IO.File]::Open((Join-Path $dir 'run.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);$runLock.Dispose()
  foreach($child in Get-ChildItem -LiteralPath $dir -File){Protect-GuardHealthPath $child.FullName}
  if(![Diagnostics.EventLog]::SourceExists('SkyartGuardWatchdog')){New-EventLog -LogName Application -Source 'SkyartGuardWatchdog'}
  $script=Join-Path $dir 'Watchdog.ps1'

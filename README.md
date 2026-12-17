@@ -505,7 +505,7 @@ Sunucuda **Başlat → Skyart Guard → Yedekleme ve Kurtarma** yerel yönetici 
 
 ## Hata kodunu veya mesajını nerede arayacağım?
 
-[Hata kodu/mesajı karşılaştırma listesi](docs/HATA-KODLARI.md) mevcut uygulama mesajları, HTTP, PostgreSQL SQLSTATE, Entra/AADSTS, Graph ve SMTP için **274 satır** içerir. Kod/metni Ctrl+F ile arayın; kaynak, ilk bakılacak yer, ilk aksiyon ve ilgili Sxx kurtarma senaryosu aynı satırdadır. [Excel için CSV](docs/HATA-KODLARI.csv) de bulunur. Bu bir başvuru belgesidir; yeni uygulama hata kodları veya otomatik düzeltme eklenmemiştir. Yalnız exception türü görünüyorsa ayrıntılı sağlayıcı kodu varmış gibi yorumlamayın.
+[Hata kodu/mesajı karşılaştırma listesi](docs/HATA-KODLARI.md) mevcut uygulama mesajları, HTTP, PostgreSQL SQLSTATE, Entra/AADSTS, Graph ve SMTP için **275 satır** içerir. Kod/metni Ctrl+F ile arayın; kaynak, ilk bakılacak yer, ilk aksiyon ve ilgili Sxx kurtarma senaryosu aynı satırdadır. [Excel için CSV](docs/HATA-KODLARI.csv) de bulunur. Bu bir başvuru belgesidir; yeni uygulama hata kodları veya otomatik düzeltme eklenmemiştir. Yalnız exception türü görünüyorsa ayrıntılı sağlayıcı kodu varmış gibi yorumlamayın.
 
 ## Login gerektirmeyen sağlık gözcüsü (RC.8)
 
