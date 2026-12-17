@@ -502,3 +502,7 @@ Sunucuda **Başlat → Skyart Guard → Yedekleme ve Kurtarma** yerel yönetici 
 ## Arıza ve kurtarma işletim rehberi
 
 [68 senaryolu ayrıntılı rehber](docs/ARIZA-VE-KURTARMA.md): her durumda belirti, mevcut otomatik davranış, IT aksiyonu ve kurtarma kabulü; ortak teşhis komutları ve üretimi bozmayan tatbikat planı. Otomatik/offsite yedek takvimi, RPO/RTO, dış sağlık izleyicisi ve kanal failover henüz kurulmuş sayılmaz. Bunlar [toplu bekleyen kararlar](docs/BEKLEYEN-KARARLAR.md) içinde önerileriyle listelenir.
+
+## Hata kodunu veya mesajını nerede arayacağım?
+
+[Hata kodu/mesajı karşılaştırma listesi](docs/HATA-KODLARI.md) mevcut uygulama mesajları, HTTP, PostgreSQL SQLSTATE, Entra/AADSTS, Graph ve SMTP için **260 satır** içerir. Kod/metni Ctrl+F ile arayın; kaynak, ilk bakılacak yer, ilk aksiyon ve ilgili Sxx kurtarma senaryosu aynı satırdadır. [Excel için CSV](docs/HATA-KODLARI.csv) de bulunur. Bu bir başvuru belgesidir; yeni uygulama hata kodları veya otomatik düzeltme eklenmemiştir. Yalnız exception türü görünüyorsa ayrıntılı sağlayıcı kodu varmış gibi yorumlamayın.
