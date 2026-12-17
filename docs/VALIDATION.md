@@ -22,3 +22,12 @@ RC.4: lisans genel anahtarıyla kuyruk durdurma/devam ve teslimat filtreleri; 10
 
 
 RC.4 yeni doğrulamaları: xUnit v3/MTP altında 38 test; paket güncellik kontrolünde başarısız/aşırı büyük/eksik yanıtın güvenli sayılmaması; 120 bileşen için gerçek NuGet/npm/OSV sorgusunda 0 kaynak hatası ve 0 güvenlik eşleşmesi. Bu zaman damgasındaki sonuçtur, sonraki duyurular için garanti değildir. İlk canlı kontrol .NET 11.0.1 ortamında yapıldı; Windows runtime'ı ayrıca yayımlanan pakette doğrulanır. Kaynakların ulaşılabilirliği şirket ağında farklı olabilir.
+
+## RC.6 — 17 Aralık 2026
+
+- 44 backend testi başarılı: PostgreSQL 18 izole DB, atomik kayıt/checkpoint, sınırlı DB rolü, üretimde ayrıcalıklı runtime hesabı reddi, HTTP rol/IDOR/CSRF/GET sınırları, SQL saldırı girdisi, sahte forwarding IP başlığı, OIDC ticket rol kontrolü, login audit/mail transaction'ı ve salt müdahale ön izlemesi dahil.
+- Şifreli yedek için yanlış parola, tahrifat, mevcut dosyayı koruma; gerçek binary COPY yedek/ayrı DB restore, kayıt sayısı, güvenli başlangıç ve mevcut DB'nin reddi doğrulandı.
+- 6 Chromium/Playwright akışı doğrulandı. Son eklenen akışta ön izleme/erişim ekranı, çoklu IT adresi ve Kestrel 128 KB sınırı (413) denendi. Test sertifikası yalnız izole HTTPS demo içindir; browser testinde self-signed sertifika doğrulaması atlanır, üretim kodunda böyle bir bypass yoktur.
+- NuGet bütün projeler/transitif dahil ve npm audit: bilinen güvenlik bildirimi 0. Doğrudan güncellik kontrolünde bulunan MailKit 5.1.1, Lucide 1.94.0 ve Vite 8.4.4 uygulandı, katalog/lock dosyaları yenilendi.
+- Paket bütünlük/yol/sürüm ve kurulum ayarı koruma testleri geçti; Setup/Recovery PowerShell sözdizimi kontrol edildi. WPF/UAC etkileşimi, Windows hizmet yaşam döngüsü ve gerçek Entra/Exchange/CA/sertifika zinciri şirket pilotunda doğrulanmalı.
+- Güvenlik kapsamı ve sınırları: [inceleme](SECURITY-REVIEW-2026-12-17.md). Kurtarma adımları: [rehber](RECOVERY.md). Şirket ağına port/zafiyet taraması yapılmadı; bu kontrol bağımsız penetrasyon testi değildir.

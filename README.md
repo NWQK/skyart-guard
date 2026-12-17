@@ -16,7 +16,7 @@ Bu program bir Windows sunucusuna kurulur; diğer kullanıcılar paneli tarayıc
 
 Hazırlıklar tamamlandıysa:
 
-1. [Releases](https://github.com/NWQK/skyart-guard/releases) bölümünden **SkyartGuard-Setup-1.0.0-rc.5.exe** ve SHA256 dosyasını indirin; kaynağını/hash'i doğrulayın. `Source code.zip` kurulum değildir.
+1. [Releases](https://github.com/NWQK/skyart-guard/releases) bölümünden **SkyartGuard-Setup-1.0.0-rc.6.exe** ve SHA256 dosyasını indirin; kaynağını/hash'i doğrulayın. `Source code.zip` kurulum değildir.
 2. EXE'yi açıp yönetici iznini onaylayın. Kurulum ve ardından bağlantı bilgilerini isteyen yapılandırma penceresi açılır.
 3. İlk kurulumda aşağıdaki ayrıntılı rehberdeki bilgileri girin. Yükseltmede aynı makinenin eski ayarları otomatik gelir; **migration parolası yeniden girilir**.
 4. Panel adresini tarayıcıda açın, IT hesabınızla girin ve bağlantı/mail testlerini yapın. İlk pilotta gözlem modu ve acil durdurma açık kalır.
@@ -40,7 +40,7 @@ Kaldırıcı servisi, uygulama firewall kuralını, SkyartGuardWatchdog görevin
 
 ## Adım adım kurulum — Windows Server 2022
 
-Bu bölüm mevcut **RC.5** paketinin gerçek setup alanlarına göre hazırlanmıştır. Önce PostgreSQL, DNS/HTTPS ve Entra bilgilerini hazırlayın; sonra setup'ı doldurun. Entra işlemlerini daha sonra yapmak isterseniz dosyalar ve DB önceden hazırlanabilir, ancak eksik Entra alanlarıyla servis başlatılmaz. RC.5 ile aynı makinedeki korumalı ayarlar otomatik doldurulur; migration parolası saklanmadığından yeniden girilir.
+Bu bölüm mevcut **RC.6** paketinin gerçek setup alanlarına göre hazırlanmıştır. Önce PostgreSQL, DNS/HTTPS ve Entra bilgilerini hazırlayın; sonra setup'ı doldurun. Entra işlemlerini daha sonra yapmak isterseniz dosyalar ve DB önceden hazırlanabilir, ancak eksik Entra alanlarıyla servis başlatılmaz. RC.5 ile aynı makinedeki korumalı ayarlar otomatik doldurulur; migration parolası saklanmadığından yeniden girilir.
 
 Kurulum sırası: **paket → DNS/HTTPS ve port → PostgreSQL → Entra Web → Collector → mail kapsamı → isteğe bağlı müdahale/SMTP → setup → bağlantı testleri**.
 
@@ -65,7 +65,7 @@ Entra yönetici ekranına erişebilmek, sign-in log API'si ve risk verileri içi
 
 ### 2. Doğru paketi indirin ve klasörleri ayırın
 
-1. Önce [GitHub Releases](https://github.com/NWQK/skyart-guard/releases) bölümündeki **v1.0.0-rc.5** prerelease'in Windows ZIP ve SHA256SUMS dosyalarını tercih edin. Yayın tamamlanmamışsa veya build artifact'i gerekiyorsa [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
+1. Önce [GitHub Releases](https://github.com/NWQK/skyart-guard/releases) bölümündeki **v1.0.0-rc.6** prerelease'in Windows ZIP ve SHA256SUMS dosyalarını tercih edin. Yayın tamamlanmamışsa veya build artifact'i gerekiyorsa [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
 2. Başarılı çalışmayı açın. **Artifacts → SkyartGuard-Windows** dosyasını indirin. GitHub oturumu gerekebilir; artifact saklama süresi dolmuşsa yeni paketleme çalışması gerekir.
 3. Artifact arşivini, ardından içindeki `SkyartGuard-...-win-x64.zip` dosyasını açın. Setup'ı ZIP içinden çalıştırmayın.
 4. Örneğin `C:\SkyartGuard-Paket` altında şu yapıyı görmelisiniz:
@@ -488,3 +488,13 @@ Yönetici panelindeki **Kütüphane güncelliği** sayfası kontrol aralığı (
 RC.3'ten RC.4'e DB şeması 3 → 4 değişir. Önce yedek alın; yeni paketin **Setup.cmd** akışını kullanın. Eski dosya güncelleyicisiyle şema değişikliğini atlamayın. [RC.4 sürüm notları](docs/RELEASE-1.0.0-rc.4.md) · [Bugünkü şirket pilotu kabul listesi](docs/PILOT-CHECKLIST.md).
 
 RC.5: EXE kurulum, Windows kaldırma kaydı/başlat menüsü kaldırıcısı ve eski korumalı ayarları otomatik doldurma. Aynı makinedeki DB kuralları/alıcılar korunur; migration parolası kasadan yeniden girilir. EXE kurulumunu yeni EXE ile yükseltin.
+
+## Müdahale ön izlemesi, panel erişimi ve yedekleme (RC.6)
+
+**Erişim ve kurtarma** ekranı yalnız Admin içindir. Ön izleme, ekrandaki ayar taslağını geçmiş bir ana uygular; hesapları, olayları ve mail kuyruğunu değiştirmez. Çalıştırma denetim geçmişine yazılır. Acil durdurma, korunan hesap, gözlem/otomatik koşulları ve kendi hesabına müdahale engelini gösterir. Saatlik rezervasyon ve gerçek Graph yetkisi işlem anında ayrıca kontrol edilir. En fazla 100.000 kanıt kaydı ve 30 saniye işlem sınırı vardır; aşılırsa kısmi sonuçla güvenli görünmek yerine hata döner. Pencereleri daraltın. Eksik/henüz Graph'tan gelmemiş veriler bu ön izlemeye dahil olmaz.
+
+Panel giriş/çıkış ve API erişimleri IP, tarayıcı beyanı, kullanıcı/oturum kimliği ve sonuçla kaydedilir. **IT giriş bildirimi** alıcılarını girip üstten Kaydet seçin; her başarılı giriş için mail kuyruğa alınır. Varsayılan alıcı boştur. Teslimatı Bildirim teslimatları ve mail sistemiyle ayrıca doğrulayın. Yetkisiz talepler IP başına dakikada bir örneklenir; parola/token/query/body loglanmaz. IP/UA gerçek cihaz kimliği kanıtı değildir ve istemcinin işletim sistemi logları toplanmaz.
+
+Entra Enterprise applications → Web uygulaması → Properties → **Assignment required? Yes** yapın; yalnız seçilen kullanıcı/gruplara Skyart rollerini atayın. Personelin Entra hesabı olması tek başına panel yetkisi vermez. MFA ve yönetilen/uyumlu cihaz şartı için uygun Entra P1/P2 lisansıyla Conditional Access gerekir. Önce pilot/report-only ve acil erişim planıyla doğrulayın. TCP erişimini de daraltmak için Windows Firewall kuralını IT VLAN/IP'lerine sınırlayın; varsayılan LocalSubnet tüm şirket cihazlarını dışlamaz.
+
+Sunucuda **Başlat → Skyart Guard → Yedekleme ve Kurtarma** yerel yönetici sihirbazını açar. Şifreli yedek oluşturur; geri yükleme yalnız ayrı bir DB'ye yapılır. Canlı DB üzerine yazılmaz ve uygulama otomatik yeni DB'ye geçirilmez. DPAPI sırları başka Windows kurulumunda yeniden girilir. **[Adım adım yedek/kurtarma](docs/RECOVERY.md)** ve **[güvenlik incelemesi](docs/SECURITY-REVIEW-2026-12-17.md)** belgelerini okuyun. Güncellemeden önce, yeni özellik henüz kurulu değilken mevcut PostgreSQL yedekleme yönteminizi kullanın.

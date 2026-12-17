@@ -95,6 +95,7 @@ $window.FindName('InstallButton').Add_Click({
   $tls=New-Object Security.Cryptography.X509Certificates.X509Certificate2((Value 'TlsPath'),(Value 'TlsPassword'))
   if(!$tls.HasPrivateKey-or$tls.NotAfter-lt(Get-Date)-or$tls.NotBefore-gt(Get-Date)){throw 'Geçerli özel anahtarlı HTTPS sertifikası gerekli.'}
   $data=Join-Path $env:ProgramData 'SkyartGuard';New-Item -ItemType Directory -Force $data|Out-Null
+  $recoveryLock=[IO.File]::Open((Join-Path $data 'recovery.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
   & icacls.exe $data /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
   if($LASTEXITCODE-ne 0){throw 'Yapılandırma dizini izinleri ayarlanamadı.'}
   function QuoteCs([string]$s){return '"'+$s.Replace('"','""')+'"'}
@@ -157,6 +158,6 @@ GRANT EXECUTE ON FUNCTION guard_cleanup(integer,integer) TO $appUser;
   if((Value 'WebClientId')-and(Value 'WebSecret')-and(Value 'ClientId')-and$graphPath){Start-Service SkyartGuard;$message="Kurulum tamamlandı. https://$(Value 'Hostname'):$port adresini açın. Entra izinleri ve uygulama rolleri yapılandırılmış olmalı."}else{$message='Dosyalar ve veritabanı hazır. Entra alanları eksik olduğundan servis başlatılmadı. Entra yapılandırmasından sonra Setup.cmd dosyasını tekrar çalıştırın.'}
   if($ResultPath){[IO.File]::WriteAllText($ResultPath,'Success')}
   [Windows.MessageBox]::Show($message,'Skyart Guard')|Out-Null;$window.Close()
- }catch{$window.FindName('ErrorText').Text=$_.Exception.Message}finally{$button.IsEnabled=$true}
+ }catch{$window.FindName('ErrorText').Text=$_.Exception.Message}finally{if($recoveryLock){$recoveryLock.Dispose();$recoveryLock=$null};$button.IsEnabled=$true}
 })
 $window.ShowDialog()|Out-Null

@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 test("Anonymous API and CSRF are protected", async ({ request }) => {
     expect((await request.get("/api/settings")).status()).toBe(401);
     expect((await request.post("/auth/demo")).status()).toBe(400);
+    expect((await request.post("/auth/logout")).status()).toBe(401);
     expect((await request.post("/api/connections/test")).status()).toBe(401);
     expect((await request.get("/api/licenses/renewals")).status()).toBe(401);
 });
@@ -258,4 +259,25 @@ test("Dependency health settings and demo network protection", async ({
         path: "artifacts/dependency-health-rc4.png",
         fullPage: true,
     });
+});
+
+test("Security center previews without intervention and lists access metadata", async ({page}) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Yerel demo oturumunu aç" }).click();
+    await page.getByRole("button", {name:"Erişim ve kurtarma", exact:true}).click();
+    await expect(page.getByRole("heading", {name:"Panel erişim kayıtları"})).toBeVisible();
+    await page.getByRole("button", {name:"Taslakla ön izleme yap"}).click();
+    await expect(page.getByText(/Salt ön izleme: hesap/)).toBeVisible();
+    await expect(page.getByText(/donanım kimliğini kanıtlamaz/)).toBeVisible();
+    await expect(page.getByRole("cell",{name:/demo-admin/}).first()).toBeVisible();
+    const recipients = page.getByLabel("IT alıcıları (virgülle ayırın)");
+    await recipients.fill("it@example.com, ");
+    await expect(recipients).toHaveValue("it@example.com, ");
+    await recipients.pressSequentially("second@example.com");
+    await expect(recipients).toHaveValue("it@example.com, second@example.com");
+    const csrf = await page.request.get("/auth/csrf");
+    const token = (await csrf.json()).token;
+    const tooLarge = await page.request.post("/api/response/preview", {headers:{"X-CSRF-TOKEN":token},data:{at:new Date().toISOString(), settings:null, padding:"x".repeat(150000)}});
+    expect(tooLarge.status()).toBe(413);
+
 });

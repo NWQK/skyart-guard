@@ -28,7 +28,7 @@ Uninstallable=yes
 UninstallDisplayName=Skyart Guard
 ExtraDiskSpaceRequired=1073741824
 SetupLogging=yes
-VersionInfoVersion=1.0.0.5
+VersionInfoVersion=1.0.0.6
 [Languages]
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 [Files]
@@ -36,6 +36,7 @@ Source: "{#PayloadDir}\*"; DestDir: "{tmp}\SkyartGuardPayload"; Flags: recursesu
 Source: "{#PayloadDir}\scripts\Uninstall.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\Skyart Guard\Skyart Guard Kaldır"; Filename: "{uninstallexe}"
+Name: "{autoprograms}\Skyart Guard\Yedekleme ve Kurtarma"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\scripts\Recovery-Wizard.ps1"""; WorkingDir: "{app}"; Flags: runminimized
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
 [Code]

@@ -15,7 +15,7 @@ public sealed partial class PgStore
         await using var q = Command(c,"INSERT INTO dependency_health VALUES(1,@p::jsonb) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload",null,("p",Json(report)));
         await q.ExecuteNonQueryAsync(ct);
     }
-    public async Task<IReadOnlyList<SignInLog>> DetectionHistory(Guid tenant, MonitorSettings settings, DateTimeOffset now, CancellationToken ct)
+    public async Task<IReadOnlyList<SignInLog>> DetectionHistory(Guid tenant, MonitorSettings settings, DateTimeOffset now, CancellationToken ct, int maximumRecords = int.MaxValue)
     {
         var rules = settings.Rules.Where(r => r.Enabled).ToArray();
         if (rules.Length == 0) return [];
@@ -62,10 +62,15 @@ public sealed partial class PgStore
                 """;
         }
         else sql = "SELECT payload::text FROM (" + sql + ") AS selected";
-        q.CommandText = sql;
+        q.CommandText = sql + " LIMIT @record_limit";
+        q.Parameters.AddWithValue("record_limit", (long)maximumRecords + 1);
         var records = new List<SignInLog>();
         await using var reader = await q.ExecuteReaderAsync(ct);
-        while (await reader.ReadAsync(ct)) records.Add(Read<SignInLog>(reader.GetString(0)));
+        while (await reader.ReadAsync(ct))
+        {
+            if (records.Count >= maximumRecords) throw new ArgumentException("Ön izleme veri sınırını aştı. Daha kısa kural pencereleri kullanın.");
+            records.Add(Read<SignInLog>(reader.GetString(0)));
+        }
         return records;
     }
     public async Task<Page<DeliveryHistory>> DeliveryHistory(int page, int size, string? status, string? recipient, bool? backup, CancellationToken ct)

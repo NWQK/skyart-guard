@@ -2,6 +2,8 @@ namespace SkyartGuard.Core;
 
 public interface IStore
 {
+    Task RecordPanelAccess(PanelAccess access, CancellationToken ct);
+    Task<Page<PanelAccess>> PanelAccessLog(int page, string? actor, CancellationToken ct);
     Task<DependencyReport?> DependencyHealth(CancellationToken ct);
     Task SaveDependencyHealth(DependencyReport report, CancellationToken ct);
     Task Initialize(CancellationToken ct);
@@ -10,7 +12,7 @@ public interface IStore
     Task<DateTimeOffset?> Checkpoint(string stream, CancellationToken ct);
     Task<int> SaveBatch(string stream, DateTimeOffset through, IReadOnlyList<SignInLog> logs, CancellationToken ct);
     Task<IReadOnlyList<SignInLog>> History(DateTimeOffset from, CancellationToken ct);
-    Task<IReadOnlyList<SignInLog>> DetectionHistory(Guid tenant, MonitorSettings settings, DateTimeOffset now, CancellationToken ct);
+    Task<IReadOnlyList<SignInLog>> DetectionHistory(Guid tenant, MonitorSettings settings, DateTimeOffset now, CancellationToken ct, int maximumRecords = int.MaxValue);
     Task<Page<DeliveryHistory>> DeliveryHistory(int page, int size, string? status, string? recipient, bool? backup, CancellationToken ct);
     Task<bool> DeliveryPending(Guid id, CancellationToken ct);
     Task<Page<SignInLog>> Logs(int page, int size, string? user, CancellationToken ct);

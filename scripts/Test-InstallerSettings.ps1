@@ -14,3 +14,10 @@ if(!$new.Guard.InboxRulesEnabled-or$new.Guard.DirectoryAuditEnabled-or$new.Guard
 $path=Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString('N')+'.pfx')
 try{'test-certificate'|Set-Content $path;Copy-GuardCertificate $path $path;if((Get-Content $path)-ne 'test-certificate'){throw 'Same-file certificate changed'}}finally{Remove-Item $path -Force}
 'Installer settings mapping/preservation tests passed; no credentials displayed.'
+
+foreach($script in @('Setup.ps1','Recovery-Wizard.ps1')) {
+ $tokens=$null;$parseErrors=$null
+ [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $script),[ref]$tokens,[ref]$parseErrors)|Out-Null
+ if($parseErrors){throw "PowerShell syntax invalid: $script"}
+}
+Write-Output 'Setup/recovery syntax verified; native Windows UI still requires pilot validation.'

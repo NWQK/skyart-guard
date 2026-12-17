@@ -34,6 +34,7 @@ import {
 import { request, time, kinds, levels, statuses } from "./api";
 import type { Incident, Log, Rule, Route, Settings, Dashboard } from "./api";
 import "./styles.css";
+import { SecurityCenter } from "./SecurityCenter";
 import { Dependencies } from "./Dependencies";
 import { Deliveries } from "./Deliveries";
 import { Operations, ConnectionCenter } from "./Operations";
@@ -56,6 +57,7 @@ const nav = [
     ["connections", "Bağlantı testleri", Radio],
     ["audit", "Denetim geçmişi", ScrollText],
     ["dependencies", "Kütüphane güncelliği", Shield],
+    ["security", "Erişim ve kurtarma", LockKeyhole],
     ["system", "Sistem ve güvenlik", Server],
 ] as const;
 function App() {
@@ -251,6 +253,7 @@ function App() {
                                     "operations",
                                     "connections",
                                     "dependencies",
+                                    "security",
                                     "audit",
                                     "system",
                                 ].includes(x[0]),
@@ -538,6 +541,7 @@ function App() {
                     {tab === "notifications" && settings && (
                         <Routes settings={settings} update={setSettings} />
                     )}
+                    {tab === "security" && settings && admin && <SecurityCenter settings={settings} update={setSettings} onError={setError} />}
                     {tab === "audit" && <Audit onError={setError} />}
                     {tab === "system" && settings && (
                         <System
@@ -554,7 +558,7 @@ function App() {
                             SKYART GUARD
                         </span>
                         <span>
-                            UTC kayıt · Türkiye saati gösterim · v1.0.0-rc.5
+                            UTC kayıt · Türkiye saati gösterim · v1.0.0-rc.6
                         </span>
                     </footer>
                 </main>

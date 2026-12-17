@@ -137,6 +137,7 @@ public sealed record MonitorSettings
     public DetectionRule[] Rules { get; init; } = DefaultRules();
     public NotificationRoute[] Routes { get; init; } = [];
     public bool UpdateChecksEnabled { get; init; } = true;
+    public string[] PanelLoginRecipients { get; init; } = [];
     public int UpdateCheckHours { get; init; } = 24;
     public bool LicenseMonitoringEnabled { get; init; }
     public LicenseSchedule[] Licenses { get; init; } = [];
@@ -155,6 +156,7 @@ public sealed record MonitorSettings
     ];
     public void Validate()
     {
+        if (PanelLoginRecipients.Length > 0) OperationPolicy.Emails(PanelLoginRecipients);
         if (UpdateCheckHours is < 1 or > 168) throw new ArgumentException("Bağımlılık kontrol aralığı 1–168 saat olmalı.");
         if (PollSeconds is < 10 or > 3600 || OverlapMinutes is < 1 or > 1440 || MaxBatchMinutes <= OverlapMinutes || MaxBatchMinutes > 1440 || InitialLookbackMinutes is < 1 or > 10080)
             throw new ArgumentException("Toplama süreleri geçersiz.");

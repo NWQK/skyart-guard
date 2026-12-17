@@ -80,6 +80,7 @@ export type DigestSchedule = {
     backup: boolean;
 };
 export type Settings = {
+    panelLoginRecipients: string[];
     updateChecksEnabled: boolean;
     updateCheckHours: number;
     licenseMonitoringEnabled: boolean;

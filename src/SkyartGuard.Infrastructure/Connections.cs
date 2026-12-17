@@ -46,7 +46,7 @@ public sealed class GraphFailure(int status, int retryAfter = 0) : Exception($"M
 }
 public sealed class GraphClient : IDisposable
 {
-    readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(90) };
+    readonly HttpClient client = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(90) };
     readonly TokenCredential? read;
     readonly TokenCredential? response;
     public GraphClient(GuardConnectionOptions options)
