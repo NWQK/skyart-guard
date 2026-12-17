@@ -8,24 +8,18 @@
 
 ## Bağımsız watchdog
 
-DB tabanlı alarm kuyruğu DB kesildiğinde çalışamaz. `scripts/Watchdog.ps1` servisten ayrı çalışacak şekilde hazırlanmıştır. Kurulumda girilen SMTP ve yedek operasyon alıcılarını kullanır. Setup bu görevi otomatik açmaz; DNS/TLS ve gerçek gönderimi doğruladıktan sonra yönetici kurmalıdır:
+RC.8 setup'ta sağlık gözcüsü `1` seçilir ve bağımsız SMTP 587 ile IT alıcıları girilirse SYSTEM scheduled task otomatik kurulur. `0` açıkça kapatır. Ana servis/DB veya config'in açılmasına bağımlı olmayan ayrı script ve DPAPI profili ProgramData altında korunur. Windows/panel login'i gerekmez.
 
-```powershell
-$script='C:\Program Files\SkyartGuard\Watchdog.ps1'
-# Paketteki scripts\Watchdog.ps1 dosyasını bu yola kopyalayın; yalnızca yöneticiler yazabilsin.
-$action=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -File `"$script`""
-$trigger=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 5)
-Register-ScheduledTask -TaskName SkyartGuardWatchdog -Action $action -Trigger $trigger -User SYSTEM -RunLevel Highest
-```
+Dakikada bir kontrol, 3 dakika boot grace, iki başarısız örnek sonrası alarm; aynı neden için 60 dakika hatırlatma ve sağlıklı örnekte toparlanma bildirimi. Snapshot dosyası mail/analiz durumunu da kapsar; /health/ready tek başına bütün bunları kanıtlamaz. [Gözcü rehberi ve gerçek test komutu](WATCHDOG.md).
 
-Adres HTTPS sertifikasıyla doğrulanır; sertifika doğrulaması atlanmaz. Bir arızada en fazla saatte bir yedek mesaj gönderir. Tüm fiziksel sunucu veya internet kesilirse aynı makinedeki watchdog da çalışamaz; bağımsız dış sistem health kontrolü ekleyin.
+Gözcü kendi SMTP/state hatalarını Application olay kaynağı SkyartGuardWatchdog (9101/9102) ve Task Scheduler'a yansıtır. Kendi mail kanalı bozuksa mail garanti edilemez. Tam sunucu/güç/ağ kaybı için farklı makine/altyapıdan izleme hâlâ gereklidir. Gözcü otomatik hesap/DB müdahalesi yapmaz.
 
 ## Güncelleme / geri dönüş
 
 1. Değişiklikleri ve güvenlik duyurularını inceleyin; geliştirmede derleme/test/tarama yapın.
 2. PostgreSQL ve korumalı yapılandırmayı yedekleyin. DPAPI dosyası başka makinede açılamaz; sertifika ve sırları ayrıca kurumsal kasada tutun.
 3. Servisi durdurun. Önceki uygulama dizinini sürüm numarasıyla koruyun.
-4. Yeni paketi açıp Setup'ı çalıştırın; sihirbaz önceki yapılandırmayı ekrana otomatik doldurmaz. Sırları kurumsal kasadan girin.
+4. Yeni paketi açıp Setup'ı çalıştırın; sihirbaz aynı makinedeki korumalı ayarları doldurur. Migration parolası saklanmadığından kasadan tekrar girilir; alanları doğrulayın.
 5. Hazır olma, log toplama, panel girişi ve bildirim teslimini doğrulayın. SQL şema değişikliği varsa yalnızca uygulama dosyasını geri almak yeterli olmayabilir.
 
 Runtime self-contained yayımlanır; .NET güvenlik güncellemeleri için paketi yeniden derleyip dağıtın. Windows/PostgreSQL güncellemeleri ayrı bakım gerektirir. Zamanı NTP ile senkronize tutun.

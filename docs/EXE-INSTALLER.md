@@ -1,6 +1,6 @@
 # EXE kurulum, yükseltme ve kaldırma
 
-RC.7, Inno Setup ile üretilen `SkyartGuard-Setup-1.0.0-rc.7.exe` içerir. EXE, mevcut doğrulanmış uygulama paketini kendi geçici dizinine açar ve yönetici olarak WPF yapılandırma sihirbazını başlatır. Kullanıcının CMD/PowerShell dosyası açması gerekmez. Tek sunucu kurulumu için tasarlanır; PostgreSQL, DNS/HTTPS, Entra ve mail hazırlıkları README'deki gibi gereklidir. Sıfır etkileşimli/sessiz kurulum desteklenmez.
+RC.8, Inno Setup ile üretilen `SkyartGuard-Setup-1.0.0-rc.8.exe` içerir. EXE, mevcut doğrulanmış uygulama paketini kendi geçici dizinine açar ve yönetici olarak WPF yapılandırma sihirbazını başlatır. Kullanıcının CMD/PowerShell dosyası açması gerekmez. Tek sunucu kurulumu için tasarlanır; PostgreSQL, DNS/HTTPS, Entra ve mail hazırlıkları README'deki gibi gereklidir. Sıfır etkileşimli/sessiz kurulum desteklenmez.
 
 ## Ayar taşıma
 

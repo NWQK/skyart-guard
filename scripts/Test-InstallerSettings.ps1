@@ -21,11 +21,7 @@ foreach($script in @('Setup.ps1','Recovery-Wizard.ps1')) {
  if($parseErrors){throw "PowerShell syntax invalid: $script"}
 }
 Write-Output 'Setup/recovery syntax verified; native Windows UI still requires pilot validation.'
-$tokens=$null;$errors=$null
-$tree=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Watchdog.ps1'),[ref]$tokens,[ref]$errors)
-if($errors){throw 'Watchdog syntax invalid'}
-$fn=$tree.Find({param($node) $node-is[System.Management.Automation.Language.FunctionDefinitionAst]-and$node.Name-eq 'Get-GuardWatchdogUrl'},$true)
-. ([scriptblock]::Create($fn.Extent.Text))
+. (Join-Path $PSScriptRoot 'Watchdog-Policy.ps1')
 $test=@{AllowedHosts='guard.example.com;localhost';Kestrel=@{Endpoints=@{Https=@{Url='https://0.0.0.0:8443'}}}}
 if((Get-GuardWatchdogUrl $test)-ne 'https://guard.example.com:8443/health/ready'){throw 'Watchdog hostname selection failed'}
 Write-Output 'Watchdog multi-host URL test passed.'

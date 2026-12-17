@@ -16,7 +16,7 @@ Bu program bir Windows sunucusuna kurulur; diğer kullanıcılar paneli tarayıc
 
 Hazırlıklar tamamlandıysa:
 
-1. [Releases](https://github.com/NWQK/skyart-guard/releases) bölümünden **SkyartGuard-Setup-1.0.0-rc.7.exe** ve SHA256 dosyasını indirin; kaynağını/hash'i doğrulayın. `Source code.zip` kurulum değildir.
+1. [Releases](https://github.com/NWQK/skyart-guard/releases) bölümünden **SkyartGuard-Setup-1.0.0-rc.8.exe** ve SHA256 dosyasını indirin; kaynağını/hash'i doğrulayın. `Source code.zip` kurulum değildir.
 2. EXE'yi açıp yönetici iznini onaylayın. Kurulum ve ardından bağlantı bilgilerini isteyen yapılandırma penceresi açılır.
 3. İlk kurulumda aşağıdaki ayrıntılı rehberdeki bilgileri girin. Yükseltmede aynı makinenin eski ayarları otomatik gelir; **migration parolası yeniden girilir**.
 4. Panel adresini tarayıcıda açın, IT hesabınızla girin ve bağlantı/mail testlerini yapın. İlk pilotta gözlem modu ve acil durdurma açık kalır.
@@ -40,7 +40,7 @@ Kaldırıcı servisi, uygulama firewall kuralını, SkyartGuardWatchdog görevin
 
 ## Adım adım kurulum — Windows Server 2022
 
-Bu bölüm mevcut **RC.6** paketinin gerçek setup alanlarına göre hazırlanmıştır. Önce PostgreSQL, DNS/HTTPS ve Entra bilgilerini hazırlayın; sonra setup'ı doldurun. Entra işlemlerini daha sonra yapmak isterseniz dosyalar ve DB önceden hazırlanabilir, ancak eksik Entra alanlarıyla servis başlatılmaz. RC.5 ile aynı makinedeki korumalı ayarlar otomatik doldurulur; migration parolası saklanmadığından yeniden girilir.
+Bu bölüm mevcut **RC.8** paketinin gerçek setup alanlarına göre hazırlanmıştır. Önce PostgreSQL, DNS/HTTPS ve Entra bilgilerini hazırlayın; sonra setup'ı doldurun. Entra işlemlerini daha sonra yapmak isterseniz dosyalar ve DB önceden hazırlanabilir, ancak eksik Entra alanlarıyla servis başlatılmaz. RC.5 ile aynı makinedeki korumalı ayarlar otomatik doldurulur; migration parolası saklanmadığından yeniden girilir.
 
 Kurulum sırası: **paket → DNS/HTTPS ve port → PostgreSQL → Entra Web → Collector → mail kapsamı → isteğe bağlı müdahale/SMTP → setup → bağlantı testleri**.
 
@@ -65,7 +65,7 @@ Entra yönetici ekranına erişebilmek, sign-in log API'si ve risk verileri içi
 
 ### 2. Doğru paketi indirin ve klasörleri ayırın
 
-1. Önce [GitHub Releases](https://github.com/NWQK/skyart-guard/releases) bölümündeki **v1.0.0-rc.7** prerelease'in Windows ZIP ve SHA256SUMS dosyalarını tercih edin. Yayın tamamlanmamışsa veya build artifact'i gerekiyorsa [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
+1. Önce [GitHub Releases](https://github.com/NWQK/skyart-guard/releases) bölümündeki **v1.0.0-rc.8** prerelease'in Windows ZIP ve SHA256SUMS dosyalarını tercih edin. Yayın tamamlanmamışsa veya build artifact'i gerekiyorsa [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
 2. Başarılı çalışmayı açın. **Artifacts → SkyartGuard-Windows** dosyasını indirin. GitHub oturumu gerekebilir; artifact saklama süresi dolmuşsa yeni paketleme çalışması gerekir.
 3. Artifact arşivini, ardından içindeki `SkyartGuard-...-win-x64.zip` dosyasını açın. Setup'ı ZIP içinden çalıştırmayın.
 4. Örneğin `C:\SkyartGuard-Paket` altında şu yapıyı görmelisiniz:
@@ -317,7 +317,7 @@ SMTP, Graph mailin yerine otomatik geçen failover değildir; panelden ayrı kan
 
 Mevcut SMTP kodu kullanıcı/parola veya izinli relay kullanır; OAuth SMTP akışı bu sürümde yoktur. Gmail/Outlook/Microsoft 365 hesabınızın bu yöntemi desteklediğini doğrulayın. Çalıştırmak için MFA'yı veya tenant genelinde güvenlik politikalarını gevşetmeyin. Watchdog betiği `587 STARTTLS` için hazırlanmıştır; onu da kullanacaksanız bu portu seçin.
 
-`Servis kesintisi yedek alıcıları` alanını doldurmak watchdog görevini otomatik kurmaz ve panelde alıcı kuralı oluşturmaz. Bağımsız görev için [işletim rehberindeki](docs/OPERATIONS.md) adımları ayrıca uygulayın. Fiziksel sunucu tamamen kapanırsa aynı sunucudaki watchdog da çalışamaz.
+**RC.8:** Setup’taki `Bağımsız sağlık gözcüsü = 1` (varsayılan) ve geçerli bağımsız SMTP 587/alıcı bilgileriyle SYSTEM görevi otomatik kurulur. `0` seçilirse kesinti gözcüsü kapalıdır. Bu alan panel olay route’u oluşturmaz. [Gözcü kurulumu, kontroller ve test](docs/WATCHDOG.md). Fiziksel sunucu tamamen kapanırsa aynı sunucudaki gözcü de çalışamaz; dış izleyici hâlâ gerekir.
 
 ### 11. Setup'ı doldurun — alan eşleştirmesi
 
@@ -467,7 +467,7 @@ tests/SkyartGuard.Tests          Kural ve gerçek PostgreSQL testleri
 - Mail teslimi at-least-once davranır: sağlayıcı mesajı kabul ettikten hemen sonra process kesilirse nadiren tekrar teslim olabilir; exactly-once mail garantisi yoktur.
 - Bildirimler anlık önem filtresi ve cooldown ile yönlendirilir. Günlük/haftalık özetler panelden ayrıca yapılandırılır. Scoped alıcı, çok hesaplı olayda yalnızca bütün hesapları kapsamındaysa mail alır; veri sızıntısını önlemek için kısmi olay özeti oluşturulmaz.
 - Saklama temizliği saatlik, sınırlı gruplar hâlindedir; yoğun birikimde tam silinme gecikebilir. Yedeklerin saklama politikası ayrıdır. Silinmiş Entra kayıtları uygulama tarafından geri getirilemez.
-- PostgreSQL erişilemezse DB tabanlı outbox da kullanılamaz. Bağımsız Windows watchdog bu durum için ayrıca kurulmalıdır (`docs/OPERATIONS.md`).
+- PostgreSQL erişilemezse DB tabanlı outbox da kullanılamaz. Bağımsız Windows watchdog setup’ta açık ve SMTP 587 ile yapılandırılmış olmalıdır (`docs/WATCHDOG.md`).
 - DPAPI sunucu yöneticisine karşı koruma sağlamaz; yönetici ve servis güvenliği şarttır. RC.4 geliştirme paketi imzasızdır; yayıncı sertifikası sağlandığında imzalı paket üretimi desteklenir.
 
 Marka logosu şirketin talebiyle [resmi Skyart sitesinden](https://www.skyart.com/) alınmıştır. Kaynak: `https://www.skyart.com/cdn/Delivery/Public/Theme/default/dist/assets/images/logo.svg`.
@@ -505,4 +505,8 @@ Sunucuda **Başlat → Skyart Guard → Yedekleme ve Kurtarma** yerel yönetici 
 
 ## Hata kodunu veya mesajını nerede arayacağım?
 
-[Hata kodu/mesajı karşılaştırma listesi](docs/HATA-KODLARI.md) mevcut uygulama mesajları, HTTP, PostgreSQL SQLSTATE, Entra/AADSTS, Graph ve SMTP için **260 satır** içerir. Kod/metni Ctrl+F ile arayın; kaynak, ilk bakılacak yer, ilk aksiyon ve ilgili Sxx kurtarma senaryosu aynı satırdadır. [Excel için CSV](docs/HATA-KODLARI.csv) de bulunur. Bu bir başvuru belgesidir; yeni uygulama hata kodları veya otomatik düzeltme eklenmemiştir. Yalnız exception türü görünüyorsa ayrıntılı sağlayıcı kodu varmış gibi yorumlamayın.
+[Hata kodu/mesajı karşılaştırma listesi](docs/HATA-KODLARI.md) mevcut uygulama mesajları, HTTP, PostgreSQL SQLSTATE, Entra/AADSTS, Graph ve SMTP için **274 satır** içerir. Kod/metni Ctrl+F ile arayın; kaynak, ilk bakılacak yer, ilk aksiyon ve ilgili Sxx kurtarma senaryosu aynı satırdadır. [Excel için CSV](docs/HATA-KODLARI.csv) de bulunur. Bu bir başvuru belgesidir; yeni uygulama hata kodları veya otomatik düzeltme eklenmemiştir. Yalnız exception türü görünüyorsa ayrıntılı sağlayıcı kodu varmış gibi yorumlamayın.
+
+## Login gerektirmeyen sağlık gözcüsü (RC.8)
+
+[Bağımsız watchdog rehberi](docs/WATCHDOG.md): ana servis, ana config veya DB bozulsa da ayrı korumalı SMTP profiliyle SYSTEM görevi çalışabilir. Dakika başı kontrol; boot için 3 dk grace, iki başarısız örnek sonrası alarm, aynı sorun için saatte bir hatırlatma ve toparlanma maili. Servis/HTTPS/heartbeat, toplama/analiz, mail çalışanı/kuyruğu ve uygulama disk alanı kontrol edilir. Bu yaklaşım her olası arızayı ya da mail teslimini garanti etmez; tam host/ağ/gözcü kaybı için başka makineden izleme gerekir. Kurulum sonrası SYSTEM görevi ve gerçek mail pilotta doğrulanmalıdır.

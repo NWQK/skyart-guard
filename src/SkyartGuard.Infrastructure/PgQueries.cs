@@ -3,6 +3,19 @@ using SkyartGuard.Core;
 namespace SkyartGuard.Infrastructure;
 public sealed partial class PgStore
 {
+    public async Task<OperationalStatus> OperationalStatus(CancellationToken ct)
+    {
+        await using var c = await source.OpenConnectionAsync(ct);
+        await using var q = Command(c, """
+            SELECT count(*) FILTER(WHERE status='Pending'),min(created_at) FILTER(WHERE status='Pending'),
+                count(*) FILTER(WHERE status IN ('Failed','Pending') AND error IS NOT NULL AND updated_at>=now()-interval '1 hour') FROM outbox
+            WHERE status='Pending' OR (status='Failed' AND updated_at>=now()-interval '1 hour')
+            """);
+        q.CommandTimeout=10;
+        await using var r=await q.ExecuteReaderAsync(ct); await r.ReadAsync(ct);
+        return new(r.GetInt64(0),r.IsDBNull(1)?null:r.GetFieldValue<DateTimeOffset>(1),r.GetInt64(2));
+    }
+
     public async Task<DependencyReport?> DependencyHealth(CancellationToken ct)
     {
         await using var c = await source.OpenConnectionAsync(ct);

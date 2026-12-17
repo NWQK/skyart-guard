@@ -101,6 +101,7 @@ builder.Services.AddSingleton<ResponseService>();
 builder.Services.AddSingleton<MonitoringWorker>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MonitoringWorker>());
 builder.Services.AddHostedService<DeliveryWorker>();
+builder.Services.AddHostedService<HealthReporter>();
 var protection = builder.Services.AddDataProtection().SetApplicationName("SkyartGuard");
 string keyPath = builder.Configuration["DataProtection:Path"] ?? Path.Combine(builder.Environment.ContentRootPath, "data-protection");
 protection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));

@@ -7,6 +7,7 @@ function Get-GuardInstallerFields($Config) {
  $map=@{DbHost=$db.get_Item('Host');DbPort=$db.get_Item('Port');Database=$db.get_Item('Database');DbUser=$db.get_Item('Username');DbPassword=$db.get_Item('Password');Hostname=($Config.AllowedHosts.Split(';')[0]);Port=$url.Port;TlsPath=$Config.Kestrel.Endpoints.Https.Certificate.Path;TlsPassword=$Config.Kestrel.Endpoints.Https.Certificate.Password;WebClientId=$Config.Entra.ClientId;WebSecret=$Config.Entra.ClientSecret;OpsRecipients=($Config.BackupOpsRecipients -join ', ')}
  foreach($name in @('TenantId','ClientId','CertificatePath','CertificatePassword','ResponseClientId','ResponseCertificatePath','ResponseCertificatePassword','SenderMailbox')){$map[$name]=$Config.Guard.$name}
  foreach($pair in @(@('SmtpHost','BackupSmtpHost'),@('SmtpPort','BackupSmtpPort'),@('SmtpUser','BackupSmtpUser'),@('SmtpPassword','BackupSmtpPassword'),@('SmtpSender','BackupSender'))){$map[$pair[0]]=$Config.Guard.($pair[1])}
+ if($null-ne$Config.Watchdog.Enabled){$map['WatchdogEnabled']=$(if($Config.Watchdog.Enabled){'1'}else{'0'})}
  if($Config.Installer.MigrationUser){$map['MigrationUser']=$Config.Installer.MigrationUser}
  if($Config.Installer.PsqlPath){$map['Psql']=$Config.Installer.PsqlPath}
  return $map

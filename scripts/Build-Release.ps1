@@ -18,7 +18,7 @@ try {
  $crypto=@($deps.libraries.PSObject.Properties.Name|Where-Object{$_-like 'Microsoft.Bcl.Cryptography/*'})
  if($crypto.Count-ne 1-or[version]($crypto[0].Split('/')[1])-lt[version]'11.0.1'){throw 'Unpatched cryptography dependency rejected'}
  New-Item -ItemType Directory -Force "$out\scripts"|Out-Null
- Copy-Item scripts/Setup.cmd,scripts/Setup.ps1,scripts/Uninstall.ps1,scripts/Initialize-Database.ps1,scripts/Watchdog.ps1,scripts/Verify-Package.ps1,scripts/Update.ps1,scripts/Trust-Publisher.ps1,scripts/Installer-Settings.ps1,scripts/Recovery-Wizard.ps1 "$out\scripts"
+ Copy-Item scripts/Setup.cmd,scripts/Setup.ps1,scripts/Uninstall.ps1,scripts/Initialize-Database.ps1,scripts/Watchdog.ps1,scripts/Watchdog-Policy.ps1,scripts/Watchdog-Install.ps1,scripts/Verify-Package.ps1,scripts/Update.ps1,scripts/Trust-Publisher.ps1,scripts/Installer-Settings.ps1,scripts/Recovery-Wizard.ps1 "$out\scripts"
  Copy-Item docs "$out\docs" -Recurse -Force
  Copy-Item README.md "$out\README.md"
  # Windows PowerShell 5.1 needs a BOM for Turkish source text. Normalize before signing/hashing.

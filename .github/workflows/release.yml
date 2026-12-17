@@ -4,7 +4,7 @@ on:
     inputs:
       version:
         description: Package version
-        default: 1.0.0-rc.7
+        default: 1.0.0-rc.8
         required: true
 permissions:
   contents: write
@@ -30,6 +30,9 @@ jobs:
         run: |
           ./scripts/Test-Package.ps1
           ./scripts/Test-InstallerSettings.ps1
+          ./scripts/Test-Watchdog.ps1
+          & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File ./scripts/Test-WatchdogWindows.ps1
+          if($LASTEXITCODE -ne 0){throw 'Windows watchdog registration test failed'}
       - name: Build EXE installer
         shell: pwsh
         env:

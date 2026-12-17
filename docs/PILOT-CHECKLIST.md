@@ -33,7 +33,7 @@ Bu liste kullanıcı sunucusundaki kabul adımlarıdır; geliştirme ortamındak
 ## Kontrollü işletim
 
 - [ ] Yeniden başlatmadan sonra servis otomatik başladı ve log toplama devam etti.
-- [ ] Watchdog ayrıca kurulacaksa bağımsız SMTP ve görev doğrulandı; yalnız alanı doldurmanın görevi kurmadığı anlaşıldı.
+- [ ] RC.8 setup sağlık gözcüsü 1/0 tercihi doğrulandı; açıkken otomatik SYSTEM görevi, ayrı SMTP 587 profili, gerçek test maili ve servis durdur/toparlanma denemesi doğrulandı (WATCHDOG.md).
 - [ ] Geri yükleme / güncelleme geri dönüş planı kayıtlı. Şema değişikliğinde yalnız EXE geri almak yeterli değil.
 - [ ] İlk günlerde yanlış alarm ve log kapsamı izlendi. Gerçek kullanıcıları kilitleyecek saldırı testi yapılmadı.
 

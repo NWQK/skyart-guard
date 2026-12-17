@@ -12,6 +12,8 @@ $trustFile=Join-Path $env:ProgramData 'SkyartGuard\trusted-publisher.txt'
 if(Test-Path $trustFile){$TrustedPublisherThumbprint=(Get-Content $trustFile -Raw).Trim()}
 $packageInfo=Test-GuardPackage -Root $root -RequireSignature:([bool]$TrustedPublisherThumbprint) -TrustedThumbprint $TrustedPublisherThumbprint
 . (Join-Path $PSScriptRoot 'Installer-Settings.ps1')
+. (Join-Path $PSScriptRoot 'Watchdog-Policy.ps1')
+. (Join-Path $PSScriptRoot 'Watchdog-Install.ps1')
 $installedState=Join-Path $InstallPath 'installed-release.json'
 if(Test-Path $installedState){
  $installed=Get-Content $installedState -Raw|ConvertFrom-Json
@@ -58,13 +60,14 @@ Field 'ResponseClientId' 'Müdahale uygulaması client kimliği (isteğe bağlı
 Field 'ResponseCertificatePath' 'Müdahale sertifikası .pfx yolu (isteğe bağlı)'
 Field 'ResponseCertificatePassword' 'Müdahale PFX parolası' '' $true
 Field 'SenderMailbox' 'IT bildirimlerinin gönderileceği mailbox'
-Header 'Bağımsız yedek kanal (isteğe bağlı)'
+Header 'Bağımsız yedek kanal (gözcü açıksa zorunlu; kapalıysa isteğe bağlı)'
 Field 'SmtpHost' 'SMTP sunucusu'
 Field 'SmtpPort' 'SMTP TLS portu' '587'
 Field 'SmtpUser' 'SMTP kullanıcı adı'
 Field 'SmtpPassword' 'SMTP parolası / uygulama parolası' '' $true
 Field 'SmtpSender' 'Yedek gönderici adresi'
 Field 'OpsRecipients' 'Servis kesintisi yedek alıcıları (virgülle)'
+Field 'WatchdogEnabled' 'Bağımsız sağlık gözcüsü: 1 açık, 0 kapalı (açıkken SMTP 587 ve alıcı gerekli)' '1'
 $previousPath=Join-Path $env:ProgramData 'SkyartGuard\config.dpapi'
 if(Test-Path $previousPath){
  try {
@@ -94,8 +97,13 @@ $window.FindName('InstallButton').Add_Click({
   if(@($listeners|Where-Object{!$currentService-or$_.OwningProcess-ne$currentService.ProcessId}).Count){throw 'Panel portu başka bir uygulama tarafından kullanılıyor. Başka boş port seçin.'}
   $tls=New-Object Security.Cryptography.X509Certificates.X509Certificate2((Value 'TlsPath'),(Value 'TlsPassword'))
   if(!$tls.HasPrivateKey-or$tls.NotAfter-lt(Get-Date)-or$tls.NotBefore-gt(Get-Date)){throw 'Geçerli özel anahtarlı HTTPS sertifikası gerekli.'}
+  if((Value 'WatchdogEnabled')-notin @('0','1')){throw 'Sağlık gözcüsü alanı 1 veya 0 olmalı.'}
+  $probeConfig=@{Watchdog=@{Enabled=((Value 'WatchdogEnabled')-eq '1')};Guard=@{BackupSmtpHost=(Value 'SmtpHost');BackupSmtpPort=[int](Value 'SmtpPort');BackupSender=(Value 'SmtpSender');BackupSmtpUser=(Value 'SmtpUser');BackupSmtpPassword=(Value 'SmtpPassword')};AllowedHosts=(Value 'Hostname');Kestrel=@{Endpoints=@{Https=@{Url="https://0.0.0.0:$port"}}};BackupOpsRecipients=@((Value 'OpsRecipients').Split(',')|ForEach-Object{$_.Trim()}|Where-Object{$_})}
+  $watchdogConfig=Get-GuardWatchdogConfig $probeConfig $InstallPath
   $data=Join-Path $env:ProgramData 'SkyartGuard';New-Item -ItemType Directory -Force $data|Out-Null
   $recoveryLock=[IO.File]::Open((Join-Path $data 'recovery.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+  Protect-GuardHealthPath $data -Directory
+  foreach($privateName in @('config.dpapi','panel.pfx','graph.pfx','response.pfx')){if(Test-Path -LiteralPath (Join-Path $data $privateName)){Protect-GuardHealthPath (Join-Path $data $privateName)}}
   & icacls.exe $data /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
   if($LASTEXITCODE-ne 0){throw 'Yapılandırma dizini izinleri ayarlanamadı.'}
   function QuoteCs([string]$s){return '"'+$s.Replace('"','""')+'"'}
@@ -127,6 +135,7 @@ $window.FindName('InstallButton').Add_Click({
   $config=@{Guard=@{Database=$appCs;Demo=$false;TenantId=(Value 'TenantId');ClientId=(Value 'ClientId');CertificatePath=$graphPath;CertificatePassword=(Value 'CertificatePassword');ResponseClientId=(Value 'ResponseClientId');ResponseCertificatePath=$responsePath;ResponseCertificatePassword=(Value 'ResponseCertificatePassword');SenderMailbox=(Value 'SenderMailbox');DirectoryAuditEnabled=$true;InboxRulesEnabled=$false;MailboxIds=@();BackupSmtpHost=(Value 'SmtpHost');BackupSmtpPort=[int](Value 'SmtpPort');BackupSmtpUser=(Value 'SmtpUser');BackupSmtpPassword=(Value 'SmtpPassword');BackupSender=(Value 'SmtpSender')};Entra=@{ClientId=(Value 'WebClientId');ClientSecret=(Value 'WebSecret')};Kestrel=@{Endpoints=@{Https=@{Url="https://0.0.0.0:$port";Certificate=@{Path=(Join-Path $data 'panel.pfx');Password=(Value 'TlsPassword')}}}};AllowedHosts=(Value 'Hostname');DataProtection=@{Path=(Join-Path $data 'keys')};BackupOpsRecipients=@((Value 'OpsRecipients').Split(',')|ForEach-Object{$_.Trim()}|Where-Object{$_})}
 
   $config=Merge-GuardAdvancedSettings $config $script:PreviousConfig
+  $config['Watchdog']=@{Enabled=((Value 'WatchdogEnabled')-eq '1')}
   $config['Installer']=@{MigrationUser=(Value 'MigrationUser');PsqlPath=(Value 'Psql')}
   $exe=Join-Path $InstallPath 'SkyartGuard.Service.exe'
   $oldDb=$env:Guard__Database;$oldMigration=$env:SKYART_MIGRATION_DATABASE;$oldTenant=$env:Guard__TenantId
@@ -148,14 +157,23 @@ GRANT EXECUTE ON FUNCTION guard_cleanup(integer,integer) TO $appUser;
   & sc.exe config SkyartGuard obj= 'NT SERVICE\SkyartGuard' start= delayed-auto | Out-Null;if($LASTEXITCODE-ne 0){throw 'Servis kimliği ayarlanamadı.'}
   & icacls.exe $data /grant 'NT SERVICE\SkyartGuard:(OI)(CI)RX' | Out-Null
   $keys=Join-Path $data 'keys';New-Item -ItemType Directory -Force $keys|Out-Null
+  Protect-GuardHealthPath $keys -Directory -ServiceRights 'Modify'
+  Protect-GuardHealthPath (Join-Path $data 'config.dpapi') -ServiceRights 'Read'
   & icacls.exe $keys /grant 'NT SERVICE\SkyartGuard:(OI)(CI)M' | Out-Null
   & icacls.exe (Join-Path $data 'config.dpapi') /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' 'NT SERVICE\SkyartGuard:R' | Out-Null
   & icacls.exe $InstallPath /grant 'NT SERVICE\SkyartGuard:(OI)(CI)RX' | Out-Null
   & sc.exe failure SkyartGuard reset= 86400 actions= restart/60000/restart/120000/restart/300000 | Out-Null
+  $healthPath=Join-Path $data 'health';New-Item -ItemType Directory -Force $healthPath|Out-Null
+  Protect-GuardHealthPath $healthPath -Directory -ServiceRights 'Modify'
+  & icacls.exe $healthPath /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' 'NT SERVICE\SkyartGuard:(OI)(CI)M'|Out-Null
+  if($LASTEXITCODE-ne 0){throw 'Sağlık dosyası dizini izinleri ayarlanamadı.'}
+  Install-GuardWatchdog $watchdogConfig $InstallPath $data (Join-Path $InstallPath 'scripts')
+
   # No public-profile firewall rule is created.
   Get-NetFirewallRule -DisplayName 'Skyart Guard HTTPS' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
   New-NetFirewallRule -DisplayName 'Skyart Guard HTTPS' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -Profile Domain,Private -RemoteAddress LocalSubnet | Out-Null
   if((Value 'WebClientId')-and(Value 'WebSecret')-and(Value 'ClientId')-and$graphPath){Start-Service SkyartGuard;$message="Kurulum tamamlandı. https://$(Value 'Hostname'):$port adresini açın. Entra izinleri ve uygulama rolleri yapılandırılmış olmalı."}else{$message='Dosyalar ve veritabanı hazır. Entra alanları eksik olduğundan servis başlatılmadı. Entra yapılandırmasından sonra Setup.cmd dosyasını tekrar çalıştırın.'}
+  $message+= $(if($watchdogConfig){' Bağımsız SYSTEM sağlık gözcüsü kuruldu: dakika başı kontrol, SMTP kanalını pilotta doğrulayın.'}else{' Sağlık gözcüsü kapalı; oturum açılmadan kesinti maili bu kurulumda gönderilmez.'})
   if($ResultPath){[IO.File]::WriteAllText($ResultPath,'Success')}
   [Windows.MessageBox]::Show($message,'Skyart Guard')|Out-Null;$window.Close()
  }catch{$window.FindName('ErrorText').Text=$_.Exception.Message}finally{if($recoveryLock){$recoveryLock.Dispose();$recoveryLock=$null};$button.IsEnabled=$true}

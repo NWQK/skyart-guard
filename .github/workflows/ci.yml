@@ -42,6 +42,7 @@ jobs:
         run: |
           ./scripts/Test-Package.ps1
           ./scripts/Test-InstallerSettings.ps1
+          ./scripts/Test-Watchdog.ps1
       - run: npm audit --prefix web
       - run: dotnet list SkyartGuard.slnx package --vulnerable --include-transitive --format json > vulnerability-report.json
       - run: python3 -c "import json; d=json.load(open('vulnerability-report.json')); assert not any(f.get('topLevelPackages') or f.get('transitivePackages') for p in d.get('projects',[]) for f in p.get('frameworks',[]))"

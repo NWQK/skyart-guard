@@ -2,6 +2,7 @@ namespace SkyartGuard.Core;
 
 public interface IStore
 {
+    Task<OperationalStatus> OperationalStatus(CancellationToken ct);
     Task RecordPanelAccess(PanelAccess access, CancellationToken ct);
     Task<Page<PanelAccess>> PanelAccessLog(int page, string? actor, CancellationToken ct);
     Task<DependencyReport?> DependencyHealth(CancellationToken ct);

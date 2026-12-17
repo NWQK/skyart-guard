@@ -1,6 +1,6 @@
 # Hata kodu ve mesajı karşılaştırma listesi
 
-Bu liste mevcut **RC.7** kodundaki mesajları ve birlikte kullanılan dış bileşenlerin yaygın teknik kodlarını karşılaştırmak içindir. Yeni `SG-...` kodları veya yeni bir hata mekanizması eklenmemiştir. Sayılar ve birebir mesajlar, ekran/servis/sağlayıcı kaydında gördüğünüz değerlerle aranabilir. Bir satırın listede olması hatanın şirkette yaşandığı ya da bütün ortamlarda aynı ayrıntıyla gösterileceği anlamına gelmez.
+Bu liste RC.7 tabanlı uygulama mesajlarını, RC.8 gözcü sinyallerini ve dış bileşenlerin yaygın teknik kodlarını karşılaştırmak içindir. Yeni `SG-...` kodları veya yeni bir hata mekanizması eklenmemiştir. Sayılar ve birebir mesajlar, ekran/servis/sağlayıcı kaydında gördüğünüz değerlerle aranabilir. Bir satırın listede olması hatanın şirkette yaşandığı ya da bütün ortamlarda aynı ayrıntıyla gösterileceği anlamına gelmez.
 
 ## Nasıl kullanılır?
 
@@ -345,9 +345,30 @@ Bu liste korumaları kapatma talimatı değildir. `Acil durdurma açık.`, `Koru
 | `Bu uygulama için atanmış bir rolünüz yok.` | Entra ticket doğrulandı ama gerekli uygulama rolü/nesne kimliği koşulu sağlanmadı. | Entra Web enterprise app assignment/roller ve kullanıcı object ID. | Yetkili kullanıcıya doğru rol; bütün personele Admin vermeyin. | S50, S53 |
 | `Oturum doğrulanamadı. Yetkinizi IT ile kontrol edin.` | OIDC remote authentication başarısız; mesaj tek başına sağlayıcı kodu içermez. | Entra giriş details; Web app callback/credential ve saat. | AADSTS varsa ilgili satıra gidin; olmayan kodu tahmin etmeyin. | S49, S50, S52 |
 
+## Bağımsız sağlık gözcüsü — RC.8
+
+[Gözcü rehberi](WATCHDOG.md). Bunlar sağlık gösterge adları ve Windows Event Log kimlikleridir; hepsi uygulama exception kodu değildir.
+
+| Kod | Anlam | İlk bakılacak yer | İlk aksiyon | Senaryo |
+|---|---|---|---|---|
+| `ServiceNotRunning` | Ana servis yok veya duruyor. | Windows hizmetleri ve startup logu. | DB/config/cert nedenini bulun; gözcü otomatik restart yapmaz. | S02, S44 |
+| `HttpsUnavailable` | HTTPS/live doğrulanamadı. | Gerçek DNS, TLS, port ve servis. | Sertifika bypass yapmadan bağlantıyı düzeltin. | S19, S48 |
+| `ReadinessFailed` | Live açık fakat temel ready koşulu sağlanmıyor. | DB ve toplama/checkpoint. | P-B teşhis ve ilgili kaynak hatası. | S03, S06 |
+| `HeartbeatStale` | Özel sağlık dosyası yok/geçersiz/eski veya gelecekte. | HealthReporter, health klasörü ACL ve saat. | Ana servis/file yazma ve NTP durumunu kontrol edin. | S03, S52 |
+| `DatabaseUnavailable` | Gözcü için DB metadata testi tamamlanamadı. | PG/uygulama logu ve health probe timeout. | SQLSTATE varsa DB tablosuna geçin; tek başına parola hatası sayılmaz. | S06, S09, S11 |
+| `CollectorInactive` | Collector lease sahibi değil. | Tek aktif kurulum ve servis. | İkinci kurulum/lease durumunu doğrulayın. | S05 |
+| `CollectionUnhealthy` | Toplama eskidi veya collection error var. | İlgili stream ve Graph hata durumu. | HTTP/credential/zaman aralığı hatasını ayırın. | S13, S15, S17 |
+| `DetectionStale` | Analiz turu güncel değil. | MonitoringWorker ve DB. | Kayıt gelmesi tek başına analiz sağlığı değildir; log/kaynak incelemesi. | S03 |
+| `DeliveryWorkerStale` | Gönderim turu iki dakikadır tamamlanmadı. | DeliveryWorker ve DB/kuyruk. | Kuyruk/proses hatasını giderin, eski iletileri kör tekrar etmeyin. | S20, S23 |
+| `DeliveryUnhealthy` | Mail hata denemesi veya on dakikalık kuyruk gecikmesi. | Teslimat ekranı ve sağlayıcı trace. | Kanalı inceleyin; toparlanma eski Failed mailin teslim edildiği anlamına gelmez. | S20, S21, S23 |
+| `DiskSpaceLow` | Uygulama/config disk alanı 1GB veya %5 altı. | ProgramData ve kurulum diski. | Güvenli alan artırma; PG data/WAL dosyalarını silmeyin. | S07, S08 |
+| `WatchdogTest` | Yerel yöneticinin açık test bildirimi. | Test komutu ve bağımsız alıcı. | Gelen kutusunu doğrulayın; gerçek arıza veya kalıcı state değişimi değil. | S60 |
+| `9101 / SkyartGuardWatchdog` | Gözcü kontrol/config/SMTP/state hatası. | Windows Application ve Task Scheduler. | Bağımsız gözcü profili/SMTP/izin kontrolü; aynı bozuk kanaldan mail beklenmez. | S60 |
+| `9102 / SkyartGuardWatchdog` | Gözcü sağlayıcısı alarm/test/toparlanmayı kabul etti. | SMTP sağlayıcı izi ve alıcı. | Gelen kutusunu doğrulayın; son teslim garantisi değildir. | S22, S60 |
+
 ## Kapsam ve bakım
 
-Toplam **260 karşılaştırma satırı**. Birebir uygulama/script mesajları mevcut kaynaktan çıkarılmıştır; satır bağlantıları sonraki kod değişikliklerinde kayabilir. `{Type}`, dosya adı, süre ve stream gibi alanlar dinamik olabilir. Dış kod tablosu bütün Microsoft/PostgreSQL/SMTP hata evrenini kapsamaz; bulunmayan kod için aynı bileşenin resmî başvurusuna ve gerçek açıklamasına bakılır. Linux/macOS socket ve OS hata numaraları Windows'tan farklı olabilir.
+Toplam **274 karşılaştırma satırı**. Birebir uygulama/script mesajları mevcut kaynaktan çıkarılmıştır; satır bağlantıları sonraki kod değişikliklerinde kayabilir. `{Type}`, dosya adı, süre ve stream gibi alanlar dinamik olabilir. Dış kod tablosu bütün Microsoft/PostgreSQL/SMTP hata evrenini kapsamaz; bulunmayan kod için aynı bileşenin resmî başvurusuna ve gerçek açıklamasına bakılır. Linux/macOS socket ve OS hata numaraları Windows'tan farklı olabilir.
 
 Yeni hatada kayıt şablonu: zaman+saat dilimi, sürüm, bileşen, işlem/yol, HTTP/SQLSTATE/AADSTS veya görülen metin, varsa traceId, tekrar sayısı, son değişiklik, seçilen Sxx ve sonuç. Sır ve kişisel veri içeren payload kopyalamayın. Henüz yalnız türü görünen hatalar için gerekirse sonraki düzeltmede maskeli/strukturize log eklenir; bu çalışma uygulama davranışını değiştirmez.
 

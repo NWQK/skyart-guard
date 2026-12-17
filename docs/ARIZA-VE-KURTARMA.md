@@ -687,7 +687,7 @@ Geçiş için eski servis durdurulur; güncel EXE kurulumunda yeni DB seçilir v
 
 **Belirti / tespit:** Servis arızasında bağımsız uyarı gelmiyor.
 
-**Sistemin davranışı:** Mevcut: ayrı scheduled task ve bağımsız SMTP ayrıca kurulmalı. Düzeltildi: AllowedHosts listesinden ilk hostname seçilir. Aynı host watchdog’u bütün host kaybını algılayamaz.
+**Sistemin davranışı:** RC.8: setup gözcü 1 ve geçerli SMTP 587/alıcı ile ayrı SYSTEM görevi otomatik kurar; 0 kapatır. Profil ve script ana uygulamadan ayrıdır. AllowedHosts listesinden ilk hostname seçilir. Aynı host watchdog’u bütün host kaybını algılayamaz.
 
 **IT aksiyonu:** Görev zamanlayıcı, SYSTEM hesabı, DNS/TLS, 587 kanalı ve alıcıları kontrol edin. Dış makineden sağlık izleyicisi gereksinimini karar listesine alın; kurulu olmayan şeyi var kabul etmeyin.
 
@@ -884,4 +884,4 @@ Bunlar kaynak düzeltmeleridir; şirket sunucusunda sihirbaz, ACL/UAC, SMTP ve g
 
 ## Elimde bir hata kodu veya mesajı varsa
 
-Önce [260 satırlık hata karşılaştırma listesinde](HATA-KODLARI.md) kodu/metni arayın. O satırdaki kaynak ve ilk kontrol yerini eşleştirip buradaki Sxx senaryosuna dönün. Aynı HTTP kodu panel, Graph veya proxy'de farklı neden taşır; kaynak bilinmeden yalnız sayıdan karar verilmez. [CSV](HATA-KODLARI.csv) filtrelenebilir; bu dokümantasyon uygulamaya yeni hata numarası eklemez.
+Önce [274 satırlık hata karşılaştırma listesinde](HATA-KODLARI.md) kodu/metni arayın. O satırdaki kaynak ve ilk kontrol yerini eşleştirip buradaki Sxx senaryosuna dönün. Aynı HTTP kodu panel, Graph veya proxy'de farklı neden taşır; kaynak bilinmeden yalnız sayıdan karar verilmez. [CSV](HATA-KODLARI.csv) filtrelenebilir; bu dokümantasyon uygulamaya yeni hata numarası eklemez.

@@ -28,7 +28,7 @@ Uninstallable=yes
 UninstallDisplayName=Skyart Guard
 ExtraDiskSpaceRequired=1073741824
 SetupLogging=yes
-VersionInfoVersion=1.0.0.7
+VersionInfoVersion=1.0.0.8
 [Languages]
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 [Files]

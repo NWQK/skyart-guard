@@ -5,6 +5,7 @@ namespace SkyartGuard.Service;
 
 public sealed class HealthState
 {
+    public DateTimeOffset? LastDeliveryCycle { get; set; }
     public bool CollectorLeaseAcquired
     {
         get; set;
@@ -188,7 +189,7 @@ public sealed class DeliveryWorker(IStore store, INotificationSender sender, Gua
         {
             while (!ct.IsCancellationRequested)
             {
-                try { await RunCycle(ct); }
+                try { await RunCycle(ct); health.LastDeliveryCycle=DateTimeOffset.UtcNow; }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch (Exception ex) when (ex is NpgsqlException or TimeoutException or HttpRequestException or TaskCanceledException)
                 {
