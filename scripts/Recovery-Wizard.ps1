@@ -3,7 +3,7 @@ param([string]$InstallPath=(Join-Path $env:ProgramFiles 'SkyartGuard'))
 $ErrorActionPreference='Stop'
 if(-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
  if($PSCommandPath-match '["\r\n]' -or $InstallPath-match '["\r\n]'){throw 'Geçersiz kurulum yolu.'}
- Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -Verb RunAs -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -InstallPath "'+$InstallPath+'"') -Wait
+ Start-Process -FilePath (Join-Path ([Environment]::GetFolderPath('System')) 'WindowsPowerShell\v1.0\powershell.exe') -Verb RunAs -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -InstallPath "'+$InstallPath+'"') -Wait
  exit
 }
 
@@ -66,7 +66,7 @@ try {
   if(!$credential){throw 'İşlem iptal edildi.'}
   $cs=New-Object System.Data.Common.DbConnectionStringBuilder;$cs.set_ConnectionString($config.Guard.Database)
   $cs.set_Item('Username',$credential.UserName);$cs.set_Item('Password',$credential.GetNetworkCredential().Password);$cs.set_Item('Database','postgres')
-  $env:SKYART_RECOVERY_DATABASE=$cs.ConnectionString
+  $env:SKYART_RECOVERY_DATABASE=$cs.get_ConnectionString()
   $argsList+=@('--file',$dialog.FileName,'--target',$target,'--owner',$owner)
  }
  $env:SKYART_BACKUP_PASSWORD=$password

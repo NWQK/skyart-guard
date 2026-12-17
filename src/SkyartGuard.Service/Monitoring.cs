@@ -148,6 +148,7 @@ public sealed class MonitoringWorker(IStore store, ILogSource source, NpgsqlData
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { logger.LogInformation("Collector stopped."); }
+        finally { health.CollectorLeaseAcquired = false; }
     }
     async Task Detect(MonitorSettings settings, CancellationToken ct)
     {
@@ -187,27 +188,37 @@ public sealed class DeliveryWorker(IStore store, INotificationSender sender, Gua
         {
             while (!ct.IsCancellationRequested)
             {
-                if (health.CollectorLeaseAcquired)
+                try { await RunCycle(ct); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex) when (ex is NpgsqlException or TimeoutException or HttpRequestException or TaskCanceledException)
                 {
-                    try { await store.Schedule(DateTimeOffset.UtcNow, ct); }
-                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                    catch (Exception ex) when (ex is not OutOfMemoryException) { logger.LogWarning("Scheduled operations failed ({Type}); will retry", ex.GetType().Name); }
-                }
-                if (!options.Demo && health.CollectorLeaseAcquired)
-                foreach (var d in await store.Deliveries(ct))
-                {
-                    try
-                    {
-                        if (!await store.DeliveryPending(d.Id, ct)) continue;
-                        await sender.Send(d, ct);
-                        await store.FinishDelivery(d.Id, true, null, ct);
-                    }
-                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                    catch (Exception ex) when (ex is not OutOfMemoryException) { await store.FinishDelivery(d.Id, false, ex.GetType().Name, ct); logger.LogWarning("Notification failed ({Type}); queued for retry", ex.GetType().Name); }
+                    logger.LogWarning("Delivery queue unavailable ({Type}); next cycle will retry. Provider acceptance followed by a DB failure can cause a duplicate delivery.", ex.GetType().Name);
                 }
                 await Task.Delay(TimeSpan.FromSeconds(15), ct);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
     }
+    public async Task RunCycle(CancellationToken ct)
+    {
+        if (health.CollectorLeaseAcquired)
+        {
+            try { await store.Schedule(DateTimeOffset.UtcNow, ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { logger.LogWarning("Scheduled operations failed ({Type}); will retry", ex.GetType().Name); }
+        }
+        if (!options.Demo && health.CollectorLeaseAcquired)
+        foreach (var d in await store.Deliveries(ct))
+        {
+            try
+            {
+                if (!await store.DeliveryPending(d.Id, ct)) continue;
+                await sender.Send(d, ct);
+                await store.FinishDelivery(d.Id, true, null, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { await store.FinishDelivery(d.Id, false, ex.GetType().Name, ct); logger.LogWarning("Notification failed ({Type}); queued for retry", ex.GetType().Name); }
+        }
+    }
+
 }

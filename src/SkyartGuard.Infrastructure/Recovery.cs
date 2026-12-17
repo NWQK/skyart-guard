@@ -15,9 +15,16 @@ public static partial class Recovery
     static readonly string[] Migrations = ["001_initial.sql", "002_operations.sql", "003_delivery_performance.sql", "004_dependency_health.sql", "005_panel_security.sql"];
     static readonly byte[] Magic = Encoding.ASCII.GetBytes("SGBACK01");
     const int HeaderSize = 56, MacSize = 32;
-    public sealed record Manifest(int Format, int Schema, Guid Tenant, string Machine, DateTimeOffset At, string[] Tables);
+    public sealed record Manifest(int Format, int Schema, Guid Tenant, string Machine, DateTimeOffset At, string[] Tables, int? PostgresMajor = null);
     [GeneratedRegex("^[a-z][a-z0-9_]{0,62}$", RegexOptions.CultureInvariant)] private static partial Regex SafeName();
 
+    public static void ValidatePostgresCompatibility(Manifest manifest, int targetMajor)
+    {
+        // RC.6 manifests had no server version; that release was validated only on PostgreSQL 18.
+        int sourceMajor = manifest.Format == 1 ? 18 : manifest.PostgresMajor ?? 0;
+        if (sourceMajor == 0 || sourceMajor != targetMajor)
+            throw new InvalidDataException("Binary yedek için kaynak ve hedef PostgreSQL ana sürümü aynı olmalı. RC.6 yedekleri yalnız PostgreSQL 18'e alınır; sürüm geçişi DBA tarafından yapılmalıdır.");
+    }
     public static async Task Migrate(NpgsqlConnection c, NpgsqlTransaction t, CancellationToken ct)
     {
         foreach (var name in Migrations)
@@ -64,6 +71,7 @@ public static partial class Recovery
             byte[] mac = await Mac(encryptedPath, key[32..], new FileInfo(encryptedPath).Length, ct);
             await using var append = new FileStream(encryptedPath, FileMode.Append, FileAccess.Write, FileShare.None);
             await append.WriteAsync(mac, ct);
+            append.Flush(flushToDisk: true);
         }
         catch { if (created && File.Exists(encryptedPath)) File.Delete(encryptedPath); throw; }
         finally { CryptographicOperations.ZeroMemory(key); }
@@ -117,6 +125,8 @@ public static partial class Recovery
     public static async Task Backup(string database, Guid tenant, string folder, string encryptedPath, string password, string work, CancellationToken ct)
     {
         string clear = Path.Combine(work, "backup.zip");
+        string partial = encryptedPath + ".partial-" + Guid.NewGuid().ToString("N");
+        bool clearCreated = false, partialCreated = false;
         try
         {
             await using (var c = new NpgsqlConnection(database))
@@ -124,9 +134,11 @@ public static partial class Recovery
                 await c.OpenAsync(ct); await using var t = await c.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
                 await using (var q = new NpgsqlCommand("SELECT max(version) FROM schema_versions", c, t))
                     if (Convert.ToInt32(await q.ExecuteScalarAsync(ct)) != 5) throw new InvalidDataException("Yedekleme için kurulu şema 5 olmalı.");
-                using var zip = new ZipArchive(new FileStream(clear, FileMode.CreateNew), ZipArchiveMode.Create);
+                using var archive = new FileStream(clear, FileMode.CreateNew);
+                clearCreated = true;
+                using var zip = new ZipArchive(archive, ZipArchiveMode.Create);
                 await using (var manifest = zip.CreateEntry("manifest.json").Open())
-                    await JsonSerializer.SerializeAsync(manifest, new Manifest(1, 5, tenant, Environment.MachineName, DateTimeOffset.UtcNow, Tables), cancellationToken: ct);
+                    await JsonSerializer.SerializeAsync(manifest, new Manifest(2, 5, tenant, Environment.MachineName, DateTimeOffset.UtcNow, Tables, c.PostgreSqlVersion.Major), cancellationToken: ct);
                 foreach (var table in Tables)
                 {
                     await using var data = zip.CreateEntry("db/" + table + ".bin", CompressionLevel.Fastest).Open();
@@ -136,26 +148,32 @@ public static partial class Recovery
                 foreach (var name in LocalFiles(folder)) zip.CreateEntryFromFile(Path.Combine(folder, name), "local/" + name);
                 await t.CommitAsync(ct);
             }
-            await Encrypt(clear, encryptedPath, password, ct);
+            await Encrypt(clear, partial, password, ct);
+            partialCreated = true;
             // Verify authentication immediately; an encrypted file is only declared complete after a round trip.
             string verify = Path.Combine(work, "verify.zip");
-            try { await Decrypt(encryptedPath, verify, password, ct); } finally { if (File.Exists(verify)) File.Delete(verify); }
+            bool verifyCreated = false;
+            try { await Decrypt(partial, verify, password, ct); verifyCreated = true; } finally { if (verifyCreated && File.Exists(verify)) File.Delete(verify); }
+            ct.ThrowIfCancellationRequested();
+            File.Move(partial, encryptedPath, overwrite: false);
         }
-        finally { if (File.Exists(clear)) File.Delete(clear); }
+        finally { if (clearCreated && File.Exists(clear)) File.Delete(clear); if (partialCreated && File.Exists(partial)) File.Delete(partial); }
     }
     public static async Task Restore(string adminDatabase, string target, string owner, Guid tenant, string encryptedPath, string password, string work, CancellationToken ct)
     {
         if (!SafeName().IsMatch(target) || target.StartsWith("pg_", StringComparison.Ordinal) || !SafeName().IsMatch(owner)) throw new ArgumentException("Hedef/rol adını küçük harf, rakam ve alt çizgiyle girin; mevcut veritabanı kullanılmaz.");
         string clear = Path.Combine(work, "restore.zip");
+        bool clearCreated = false;
         try
         {
             await Decrypt(encryptedPath, clear, password, ct);
+            clearCreated = true;
             using var zip = ZipFile.OpenRead(clear);
             if (zip.Entries.Count > 1000 || zip.Entries.Sum(e => e.Length) > 100L * 1024 * 1024 * 1024) throw new InvalidDataException("Yedek sınırı aşıldı.");
             var mentry = zip.GetEntry("manifest.json") ?? throw new InvalidDataException("Yedek bildirimi eksik.");
             if (mentry.Length > 16384) throw new InvalidDataException("Yedek bildirimi büyük.");
             await using var ms = mentry.Open(); var manifest = await JsonSerializer.DeserializeAsync<Manifest>(ms, cancellationToken: ct);
-            if (manifest == null || manifest.Format != 1 || manifest.Schema != 5 || manifest.Tenant != tenant || !manifest.Tables.SequenceEqual(Tables)) throw new InvalidDataException("Yedek sürümü, tabloları veya şirket kimliği uyuşmuyor.");
+            if (manifest == null || manifest.Format is not (1 or 2) || manifest.Schema != 5 || manifest.Tenant != tenant || manifest.Tables == null || !manifest.Tables.SequenceEqual(Tables)) throw new InvalidDataException("Yedek sürümü, tabloları veya şirket kimliği uyuşmuyor.");
             if (zip.Entries.Select(e => e.FullName).Distinct(StringComparer.OrdinalIgnoreCase).Count() != zip.Entries.Count) throw new InvalidDataException("Tekrarlı yedek girdisi.");
             var allowed = Tables.Select(t => "db/" + t + ".bin").Append("manifest.json").Concat(new[] { "config.dpapi", "panel.pfx", "graph.pfx", "response.pfx" }.Select(f => "local/" + f)).ToHashSet(StringComparer.Ordinal);
             foreach (var entry in zip.Entries)
@@ -166,6 +184,7 @@ public static partial class Recovery
             await using (var admin = new NpgsqlConnection(cs.ConnectionString))
             {
                 await admin.OpenAsync(ct);
+                ValidatePostgresCompatibility(manifest, admin.PostgreSqlVersion.Major);
                 // CREATE (never DROP/overwrite). PostgreSQL itself rejects an existing target, including concurrent creation.
                 await using var create = new NpgsqlCommand($"CREATE DATABASE \"{target}\" OWNER \"{owner}\" TEMPLATE template0", admin);
                 await create.ExecuteNonQueryAsync(ct);
@@ -198,6 +217,6 @@ public static partial class Recovery
             }
             await File.WriteAllTextAsync(Path.Combine(work, "recovery-info.json"), JsonSerializer.Serialize(manifest), ct);
         }
-        finally { if (File.Exists(clear)) File.Delete(clear); }
+        finally { if (clearCreated && File.Exists(clear)) File.Delete(clear); }
     }
 }

@@ -31,3 +31,9 @@ RC.4 yeni doğrulamaları: xUnit v3/MTP altında 38 test; paket güncellik kontr
 - NuGet bütün projeler/transitif dahil ve npm audit: bilinen güvenlik bildirimi 0. Doğrudan güncellik kontrolünde bulunan MailKit 5.1.1, Lucide 1.94.0 ve Vite 8.4.4 uygulandı, katalog/lock dosyaları yenilendi.
 - Paket bütünlük/yol/sürüm ve kurulum ayarı koruma testleri geçti; Setup/Recovery PowerShell sözdizimi kontrol edildi. WPF/UAC etkileşimi, Windows hizmet yaşam döngüsü ve gerçek Entra/Exchange/CA/sertifika zinciri şirket pilotunda doğrulanmalı.
 - Güvenlik kapsamı ve sınırları: [inceleme](SECURITY-REVIEW-2026-12-17.md). Kurtarma adımları: [rehber](RECOVERY.md). Şirket ağına port/zafiyet taraması yapılmadı; bu kontrol bağımsız penetrasyon testi değildir.
+
+## RC.7 — Arıza ve kurtarma çalışması
+
+52 backend testi başarılı (izole PostgreSQL 18). Ek testler: PG ana sürüm uyum matrisi, mevcut staging/son dosyayı koruma, doğrulaması tamamlanmayan yedeğin son adla yayınlanmaması, iptal edilen şifrelemenin çıktı bırakmaması, DB kuyruğu hatasında delivery worker'ın fault etmemesi/mail göndermemesi. Önceki HTTP yetki/CSRF/IDOR ve gerçek DB restore testleri de geçti.
+
+PowerShell kurulum alanı koruma, Setup/Recovery/Watchdog parse kontrolü ve watchdog çoklu hostname URL testi geçti; paket bütünlüğü/yol/sürüm testleri geçti. UI işlevi değişmedi (yalnız sürüm etiketi); frontend derleme kontrolü yapılır. Gerçek Windows UAC/ACL/SCM ve SMTP kesintisi, donanım güç/disk arızası, yeni hosta tam felaket kurtarma bu çalışmada test edilmiş değildir. Bu ayrım [68 senaryolu rehberde](ARIZA-VE-KURTARMA.md) her tatbikatın durumu ile belirtilir. [14 işletim kararı](BEKLEYEN-KARARLAR.md) etkinleştirilmeden bekler.

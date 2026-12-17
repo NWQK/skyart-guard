@@ -17,7 +17,7 @@ Kod imzalama sertifikası verilirse build PowerShell kurulum betiklerini Authent
 Aşağıdaki rc.5, sonraki aynı-şema sürümü için örnektir; yeni sürüm notları hazırlanmalıdır. İmzalı sürüm oluşturmak için şirketin güvenilir zincire sahip, Code Signing EKU içeren sertifikasını güvenli build makinesinin `CurrentUser\My` deposuna kurun:
 
 ```powershell
-.\scripts\Build-Release.ps1 -Version 1.0.0-rc.6 -SigningCertificateThumbprint 'SERTIFIKA_PARMAK_IZI'
+.\scripts\Build-Release.ps1 -Version 1.0.0-rc.7 -SigningCertificateThumbprint 'SERTIFIKA_PARMAK_IZI'
 ```
 
 Sertifika özel anahtarını şirket kasasında/HSM'de tutun. Bu uygulama sertifika satın almaz ve güvenilir yayıncı kimliği uydurmaz. Bu sürümde imza zaman damgası yoktur; sertifika süresi geçtikten sonra paket doğrulaması başarısız olur, yeni geçerli sertifikayla paket yeniden imzalanmalıdır.
@@ -28,7 +28,7 @@ RC.4 kurulumundan sonra yöneticinin önceden doğruladığı yayıncı `.cer` d
 
 ```powershell
 & 'C:\Program Files\SkyartGuard\scripts\Trust-Publisher.ps1' -CertificatePath 'D:\KurumsalKasa\skyart-publisher.cer'
-& 'C:\Program Files\SkyartGuard\scripts\Update.ps1' -PackagePath 'D:\Paketler\SkyartGuard-1.0.0-rc.6-win-x64.zip'
+& 'C:\Program Files\SkyartGuard\scripts\Update.ps1' -PackagePath 'D:\Paketler\SkyartGuard-1.0.0-rc.7-win-x64.zip'
 ```
 
 **Güncelleyiciyi mevcut kurulumdan çalıştırın; yeni ZIP içindeki kopyasını çalıştırmayın.** Yayıncı parmak izi yönetici korumalı ProgramData dosyasına yazılır. Güvenilen yayıncı zinciri, Code Signing EKU, sertifika geçerliliği, imza, SHA256 dosya bütünlüğü ve sürüm artışı kontrol edilir. Aynı/eski sürüm ve DB şeması değiştiren dosya güncellemesi reddedilir. RC numaraları sayısal karşılaştırılır; rc.10, rc.3'ten yenidir. Sertifika yenilendiğinde yayıncı sabitlemesi ayrıca yönetici tarafından değiştirilir.
