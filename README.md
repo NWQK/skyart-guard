@@ -16,7 +16,7 @@ Bu program bir Windows sunucusuna kurulur; diğer kullanıcılar paneli tarayıc
 
 Hazırlıklar tamamlandıysa:
 
-1. [Releases](https://github.com/NWQK/skyart-guard/releases) bölümünden **SkyartGuard-Setup-1.0.0-rc.8.exe** ve SHA256 dosyasını indirin; kaynağını/hash'i doğrulayın. `Source code.zip` kurulum değildir.
+1. [Releases](https://github.com/NWQK/skyart-guard/releases) bölümünden **SkyartGuard-Setup-1.0.0-rc.9.exe** ve SHA256 dosyasını indirin; kaynağını/hash'i doğrulayın. `Source code.zip` kurulum değildir.
 2. EXE'yi açıp yönetici iznini onaylayın. Kurulum ve ardından bağlantı bilgilerini isteyen yapılandırma penceresi açılır.
 3. İlk kurulumda aşağıdaki ayrıntılı rehberdeki bilgileri girin. Yükseltmede aynı makinenin eski ayarları otomatik gelir; **migration parolası yeniden girilir**.
 4. Panel adresini tarayıcıda açın, IT hesabınızla girin ve bağlantı/mail testlerini yapın. İlk pilotta gözlem modu ve acil durdurma açık kalır.
@@ -65,7 +65,7 @@ Entra yönetici ekranına erişebilmek, sign-in log API'si ve risk verileri içi
 
 ### 2. Doğru paketi indirin ve klasörleri ayırın
 
-1. Önce [GitHub Releases](https://github.com/NWQK/skyart-guard/releases) bölümündeki **v1.0.0-rc.8** prerelease'in Windows ZIP ve SHA256SUMS dosyalarını tercih edin. Yayın tamamlanmamışsa veya build artifact'i gerekiyorsa [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
+1. Önce [GitHub Releases](https://github.com/NWQK/skyart-guard/releases) bölümündeki **v1.0.0-rc.9** prerelease'in Windows ZIP ve SHA256SUMS dosyalarını tercih edin. Yayın tamamlanmamışsa veya build artifact'i gerekiyorsa [GitHub → Actions → Windows package](https://github.com/NWQK/skyart-guard/actions/workflows/release.yml) sayfasına girin.
 2. Başarılı çalışmayı açın. **Artifacts → SkyartGuard-Windows** dosyasını indirin. GitHub oturumu gerekebilir; artifact saklama süresi dolmuşsa yeni paketleme çalışması gerekir.
 3. Artifact arşivini, ardından içindeki `SkyartGuard-...-win-x64.zip` dosyasını açın. Setup'ı ZIP içinden çalıştırmayın.
 4. Örneğin `C:\SkyartGuard-Paket` altında şu yapıyı görmelisiniz:
@@ -510,3 +510,7 @@ Sunucuda **Başlat → Skyart Guard → Yedekleme ve Kurtarma** yerel yönetici 
 ## Login gerektirmeyen sağlık gözcüsü (RC.8)
 
 [Bağımsız watchdog rehberi](docs/WATCHDOG.md): ana servis, ana config veya DB bozulsa da ayrı korumalı SMTP profiliyle SYSTEM görevi çalışabilir. Dakika başı kontrol; boot için 3 dk grace, iki başarısız örnek sonrası alarm, aynı sorun için saatte bir hatırlatma ve toparlanma maili. Servis/HTTPS/heartbeat, toplama/analiz, mail çalışanı/kuyruğu ve uygulama disk alanı kontrol edilir. Bu yaklaşım her olası arızayı ya da mail teslimini garanti etmez; tam host/ağ/gözcü kaybı için başka makineden izleme gerekir. Kurulum sonrası SYSTEM görevi ve gerçek mail pilotta doğrulanmalıdır.
+
+## API ve kurulum güvenlik incelemesi (RC.9)
+
+[Yöntem/yol bazında güvenlik raporu](docs/API-GUVENLIK-INCELEMESI.md) 29 yolu, 22 API uç noktası için rol/CSRF testlerini, düzeltilen kurulum güven sınırını ve kalan ortam kontrollerini açıklar. Daybreak erişim engeli nedeniyle Daybreak taraması tamamlanmış sayılmaz.

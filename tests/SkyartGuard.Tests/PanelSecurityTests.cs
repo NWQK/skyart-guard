@@ -1,4 +1,8 @@
 using System.Net;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using System.Text.Json;
+using System.Text;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
@@ -107,6 +111,88 @@ public sealed class PanelSecurityTests
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/response/preview", new PreviewInput(now.AddYears(1), null), Ct)).StatusCode);
     }
     [Fact]
+    public async Task EveryApiRoute_EnforcesAuthenticationRolesAndCsrf()
+    {
+        Environment.SetEnvironmentVariable("Guard__Database", Database);
+        Environment.SetEnvironmentVariable("Guard__TenantId", Tenant.ToString());
+        Environment.SetEnvironmentVariable("Guard__Demo", "true");
+        await using var factory = new TestApp();
+        using var anonymous = Client(factory, "");
+        using var viewer = Client(factory, "Skyart.Viewer");
+        using var analyst = Client(factory, "Skyart.Analyst");
+        using var admin = Client(factory, "Skyart.Admin");
+        using var warmup = await admin.GetAsync("/auth/info", Ct);
+        var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText?.StartsWith("/api/", StringComparison.Ordinal) == true && e.Metadata.GetMetadata<HttpMethodMetadata>() != null).ToArray();
+        Assert.Equal(22, endpoints.Length);
+        foreach (var endpoint in endpoints)
+        {
+            var path = endpoint.RoutePattern.RawText!.Replace("{id:guid}", Guid.NewGuid().ToString());
+            var policies = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(a => a.Policy).ToArray();
+            Assert.Contains("Read", policies);
+            foreach (string method in endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods)
+            {
+                static HttpRequestMessage Request(string method, string path) => new(new HttpMethod(method), path) { Content = method == "GET" ? null : new StringContent("{}", Encoding.UTF8, "application/json") };
+                using var unauth = await anonymous.SendAsync(Request(method, path), Ct);
+                Assert.True(unauth.StatusCode == HttpStatusCode.Unauthorized, $"{method} {path}: anonymous {unauth.StatusCode}");
+                if (policies.Contains("Admin") || policies.Contains("Analyze"))
+                {
+                    using var denied = await viewer.SendAsync(Request(method, path), Ct);
+                    Assert.True(denied.StatusCode == HttpStatusCode.Forbidden, $"{method} {path}: viewer {denied.StatusCode}");
+                }
+                if (policies.Contains("Admin"))
+                {
+                    using var denied = await analyst.SendAsync(Request(method, path), Ct);
+                    Assert.True(denied.StatusCode == HttpStatusCode.Forbidden, $"{method} {path}: analyst {denied.StatusCode}");
+                }
+                if (method is not ("GET" or "HEAD" or "OPTIONS"))
+                {
+                    using var rejected = await admin.SendAsync(Request(method, path), Ct);
+                    Assert.True(rejected.StatusCode == HttpStatusCode.BadRequest, $"{method} {path}: missing CSRF {rejected.StatusCode}");
+                }
+            }
+        }
+    }
+    [Fact]
+    public async Task MalformedSettings_AreRejectedBeforePersistence()
+    {
+        Environment.SetEnvironmentVariable("Guard__Database", Database);
+        Environment.SetEnvironmentVariable("Guard__TenantId", Tenant.ToString());
+        Environment.SetEnvironmentVariable("Guard__Demo", "true");
+        await using var factory = new TestApp();
+        using var admin = Client(factory, "Skyart.Admin");
+        var token = await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", Ct);
+        admin.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token.GetProperty("token").GetString());
+        var saved = await admin.GetFromJsonAsync<MonitorSettings>("/api/settings", JsonDefaults.Options, Ct);
+        foreach (string field in new[] { "rules", "routes", "protectedUserIds", "panelLoginRecipients", "licenses", "digests", "escalationRecipients" })
+        {
+            var body = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(saved, JsonDefaults.Options))!;
+            body[field] = null;
+            using var result = await admin.PutAsync("/api/settings", new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"), Ct);
+            Assert.True(result.StatusCode == HttpStatusCode.BadRequest, $"null {field}: {result.StatusCode}");
+        }
+        var after = await admin.GetFromJsonAsync<MonitorSettings>("/api/settings", JsonDefaults.Options, Ct);
+        Assert.Equal(saved!.Version, after!.Version);
+        Assert.Equal(JsonSerializer.Serialize(saved, JsonDefaults.Options), JsonSerializer.Serialize(after, JsonDefaults.Options));
+        using var note = await admin.PutAsync("/api/incidents/" + Guid.NewGuid(), new StringContent("{\"status\":\"Open\",\"note\":null}", Encoding.UTF8, "application/json"), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, note.StatusCode);
+    }
+    [Fact]
+    public void Settings_RejectMalformedNestedCollectionsAndNames()
+    {
+        MonitorSettings[] malformed = [
+            new() { Rules = [null!] }, new() { Routes = [null!] }, new() { Licenses = [null!] }, new() { Digests = [null!] },
+            new() { ProtectedUserIds = [null!] }, new() { ProtectedUserIds = [""] },
+            new() { Rules = [new() { Name = "rule", IncludedUserIds = null! }] },
+            new() { Rules = [new() { Name = null! }] },
+            new() { Routes = [new() { Name = "route", Recipients = ["it@example.com"], UserIds = null! }] },
+            new() { Licenses = [new() { Name = null!, Recipients = ["it@example.com"] }] },
+            new() { Digests = [new() { Name = "digest", Recipients = null! }] },
+            new() { StaleAfterMinutes = int.MaxValue }, new() { Version = int.MaxValue }
+        ];
+        foreach (var settings in malformed) Assert.Throws<ArgumentException>(settings.Validate);
+    }
+    [Fact]
     public async Task ProductionStartup_RejectsPrivilegedRuntimeIdentity()
     {
         string? previousDemo = Environment.GetEnvironmentVariable("Guard__Demo");
@@ -147,6 +233,7 @@ public sealed class PanelSecurityTests
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             var role = Request.Headers["X-Test-Role"].ToString();
+            if (string.IsNullOrEmpty(role)) return Task.FromResult(AuthenticateResult.NoResult());
             var identity = new ClaimsIdentity([new("oid", "33333333-3333-4333-8333-333333333333"), new("roles", role)], Scheme.Name, "oid", "roles");
             return Task.FromResult(AuthenticateResult.Success(new(new ClaimsPrincipal(identity), Scheme.Name)));
         }

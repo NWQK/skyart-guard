@@ -60,3 +60,25 @@ function Assert-GuardRelativePath([string]$Name) {
   if($part-in @('','..','.')-or$part-match '[. ]$'-or$part-match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)'){throw 'Güvensiz Windows paket yolu.'}
  }
 }
+
+# DPAPI LocalMachine encrypts data; it does not establish who created the file.
+# Never adopt installer state planted by an unprivileged local account.
+function Assert-GuardTrustedStatePath([Parameter(Mandatory)][string]$Path) {
+ $item=Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+ $cursor=$item
+ while($null-ne$cursor){
+  if($cursor.Attributes-band[IO.FileAttributes]::ReparsePoint){throw 'Kurulum durumu dosya sistemi bağlantısı içeriyor; işlem durduruldu.'}
+  if($cursor-is [IO.FileInfo]){$cursor=$cursor.Directory}else{$cursor=$cursor.Parent}
+ }
+ $acl=Get-Acl -LiteralPath $Path -ErrorAction Stop
+ $trusted=@('S-1-5-18','S-1-5-32-544')
+ $owner=$acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
+ if($owner-notin$trusted){throw 'Kurulum durumu yöneticilere/SYSTEM hesabına ait değil; işlem durduruldu.'}
+ $write=[Security.AccessControl.FileSystemRights]::Write-bor[Security.AccessControl.FileSystemRights]::Delete-bor[Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles-bor[Security.AccessControl.FileSystemRights]::ChangePermissions-bor[Security.AccessControl.FileSystemRights]::TakeOwnership
+ foreach($ace in $acl.Access){
+  if($ace.AccessControlType-eq [Security.AccessControl.AccessControlType]::Allow-and($ace.FileSystemRights-band$write)){
+   $sid=$ace.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
+   if($sid-notin$trusted){throw 'Kurulum durumu ayrıcalıksız hesaplarca değiştirilebilir; işlem durduruldu.'}
+  }
+ }
+}

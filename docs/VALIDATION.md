@@ -41,3 +41,11 @@ PowerShell kurulum alanı koruma, Setup/Recovery/Watchdog parse kontrolü ve wat
 ## RC.8 — bağımsız yerel sağlık gözcüsü
 
 54 backend testi geçti; sağlık snapshot değerlendirme ve DB outbox metadata sorgusu testleri eklendi. PowerShell saf politika/config testleri: boot grace, iki hata, cooldown/değişen neden, toparlanma, başarısız SMTP'nin sent sayılmaması, JSON state roundtrip/bozuk state, eksik heartbeat, mail bozulduğu halde ready açık kalması, eksik SMTP/465 reddi ve explicit disable; parse kontrolleri. Saf politika testleri gerçek mail göndermez ve Windows task kaydı çalıştırmaz. Yayın akışında ayrıca Windows PowerShell 5.1 ile izole task/trigger/ACL/DPAPI kayıt testi eklenmiştir; görev hemen devre dışı bırakılıp kaldırılır, çalıştırılmaz/mail göndermez. Gerçek SYSTEM/Task Scheduler, DPAPI/ACL, Windows Event Log ve bağımsız SMTP kabulü saha pilotunda ayrıca doğrulanmalıdır. Fiziksel host/güç/ağ arızası için dış gözcü kurulmuş değildir.
+
+## RC.9 — API envanteri ve kurulum güven sınırı
+
+57 backend testi başarılı (0 başarısız/atlanan): kayıtlı 22 API uç noktasında anonim erişim, Viewer/Analyst rol sınırları ve bütün yazma isteklerinde eksik CSRF reddi; null ayarların HTTP 400 ile reddi ve ayar sürümü/içeriğinin değişmemesi; bozuk iç içe listeler/adlar ve null not. Önceki IDOR/SQL/restore/health testleri de geçti.
+
+6 Chromium/Playwright akışı yeniden geçti; müdahale ön izlemesi, erişim ekranı, 128 KiB gövde sınırı ve demo dış bağlantı engeli dahil. Test HTTPS sertifikasına yalnız izole browser ortamında istisna uygulanır. Frontend production build ve paket/kurulum ayarı/gözcü PowerShell testleri geçti. NuGet tüm projeler ve transitifler dahil, npm audit geliştirme paketleri dahil: tarama sırasında bilinen bildirim 0.
+
+Windows release workflow'undaki gerçek ACL/DPAPI/task testine sahiplik, kullanıcı-yazılabilir dosya ve üst dizin junction reddi eklendi. Bu yerel Linux kaydı Windows testinin sonucu yerine geçmez; ilgili release workflow sonucundan kontrol edilir. Gerçek şirket Entra/SMTP/ağ/pilot kurulumu bu çalışma kapsamında yapılmadı. Daybreak erişimi `denied`: otomatik Daybreak taraması başlamadı. [Ayrıntılı kapsam ve bulgular](API-GUVENLIK-INCELEMESI.md).

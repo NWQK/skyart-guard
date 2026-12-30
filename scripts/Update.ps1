@@ -5,6 +5,8 @@ if(Get-ChildItem -LiteralPath $InstallPath -Filter 'unins*.exe' -ErrorAction Sil
 # Run this INSTALLED script, never the copy inside a newly downloaded ZIP.
 . (Join-Path $PSScriptRoot 'Verify-Package.ps1')
 $data=Join-Path $env:ProgramData 'SkyartGuard'
+Assert-GuardTrustedStatePath $data
+Assert-GuardTrustedStatePath (Join-Path $data 'trusted-publisher.txt')
 $trust=([IO.File]::ReadAllText((Join-Path $data 'trusted-publisher.txt'))).Trim()
 $work=Join-Path $data ('updates\'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $work|Out-Null

@@ -7,6 +7,14 @@ Add-Type -AssemblyName System.Windows.Forms
 $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root 'app'
 . (Join-Path $PSScriptRoot 'Verify-Package.ps1')
+$stateRoot=Join-Path $env:ProgramData 'SkyartGuard'
+if(Test-Path -LiteralPath $stateRoot){
+ Assert-GuardTrustedStatePath $stateRoot
+ foreach($name in @('config.dpapi','trusted-publisher.txt','recovery.lock')){
+  $path=Join-Path $stateRoot $name
+  if(Test-Path -LiteralPath $path){Assert-GuardTrustedStatePath $path}
+ }
+}
 $script:PreviousConfig=$null
 $trustFile=Join-Path $env:ProgramData 'SkyartGuard\trusted-publisher.txt'
 if(Test-Path $trustFile){$TrustedPublisherThumbprint=(Get-Content $trustFile -Raw).Trim()}
@@ -100,9 +108,11 @@ $window.FindName('InstallButton').Add_Click({
   if((Value 'WatchdogEnabled')-notin @('0','1')){throw 'Sağlık gözcüsü alanı 1 veya 0 olmalı.'}
   $probeConfig=@{Watchdog=@{Enabled=((Value 'WatchdogEnabled')-eq '1')};Guard=@{BackupSmtpHost=(Value 'SmtpHost');BackupSmtpPort=[int](Value 'SmtpPort');BackupSender=(Value 'SmtpSender');BackupSmtpUser=(Value 'SmtpUser');BackupSmtpPassword=(Value 'SmtpPassword')};AllowedHosts=(Value 'Hostname');Kestrel=@{Endpoints=@{Https=@{Url="https://0.0.0.0:$port"}}};BackupOpsRecipients=@((Value 'OpsRecipients').Split(',')|ForEach-Object{$_.Trim()}|Where-Object{$_})}
   $watchdogConfig=Get-GuardWatchdogConfig $probeConfig $InstallPath
-  $data=Join-Path $env:ProgramData 'SkyartGuard';New-Item -ItemType Directory -Force $data|Out-Null
-  $recoveryLock=[IO.File]::Open((Join-Path $data 'recovery.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+  $data=Join-Path $env:ProgramData 'SkyartGuard'
+  if(Test-Path -LiteralPath $data){Assert-GuardTrustedStatePath $data}else{New-Item -ItemType Directory $data -ErrorAction Stop|Out-Null}
   Protect-GuardHealthPath $data -Directory
+  if(Test-Path -LiteralPath (Join-Path $data 'recovery.lock')){Assert-GuardTrustedStatePath (Join-Path $data 'recovery.lock')}
+  $recoveryLock=[IO.File]::Open((Join-Path $data 'recovery.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
   foreach($privateName in @('config.dpapi','panel.pfx','graph.pfx','response.pfx')){if(Test-Path -LiteralPath (Join-Path $data $privateName)){Protect-GuardHealthPath (Join-Path $data $privateName)}}
   & icacls.exe $data /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
   if($LASTEXITCODE-ne 0){throw 'Yapılandırma dizini izinleri ayarlanamadı.'}

@@ -156,11 +156,29 @@ public sealed record MonitorSettings
     ];
     public void Validate()
     {
+        static void Items<T>(T[]? values, int maximum)
+        {
+            if (values == null || values.Length > maximum || values.Any(x => x is null))
+                throw new ArgumentException("Ayar listesi boş (null), çok uzun veya geçersiz öğe içeriyor.");
+        }
+        static void Ids(string[]? values)
+        {
+            Items(values, 500);
+            if (values!.Any(x => string.IsNullOrWhiteSpace(x) || x.Length > 512))
+                throw new ArgumentException("Hesap kapsamı geçersiz.");
+        }
+        Items(Rules, 100); Items(Routes, 100); Items(Licenses, 100); Items(Digests, 100);
+        Items(PanelLoginRecipients, 20); Items(EscalationRecipients, 20); Ids(ProtectedUserIds);
+        foreach (var r in Rules) { Ids(r.IncludedUserIds); Ids(r.ExcludedUserIds); }
+        foreach (var r in Routes) { Ids(r.UserIds); Items(r.Kinds, Enum.GetValues<RuleKind>().Length); Items(r.Recipients, 20); }
+        foreach (var d in Digests) { Ids(d.UserIds); Items(d.Kinds, Enum.GetValues<RuleKind>().Length); Items(d.Recipients, 20); }
+        foreach (var l in Licenses) Items(l.Recipients, 20);
+        if (Version is < 1 or int.MaxValue) throw new ArgumentException("Ayar sürümü geçersiz.");
         if (PanelLoginRecipients.Length > 0) OperationPolicy.Emails(PanelLoginRecipients);
         if (UpdateCheckHours is < 1 or > 168) throw new ArgumentException("Bağımlılık kontrol aralığı 1–168 saat olmalı.");
         if (PollSeconds is < 10 or > 3600 || OverlapMinutes is < 1 or > 1440 || MaxBatchMinutes <= OverlapMinutes || MaxBatchMinutes > 1440 || InitialLookbackMinutes is < 1 or > 10080)
             throw new ArgumentException("Toplama süreleri geçersiz.");
-        if (RawRetentionDays is < 7 or > 730 || IncidentRetentionDays < RawRetentionDays || IncidentRetentionDays > 3650 || DeviceBaselineDays is < 1 or > 90 || StaleAfterMinutes < 2 || MaxActionsPerHour is < 1 or > 20)
+        if (RawRetentionDays is < 7 or > 730 || IncidentRetentionDays < RawRetentionDays || IncidentRetentionDays > 3650 || DeviceBaselineDays is < 1 or > 90 || StaleAfterMinutes is < 2 or > 1440 || MaxActionsPerHour is < 1 or > 20)
             throw new ArgumentException("Saklama veya güvenlik sınırları geçersiz.");
         if (Rules.Length > 100 || Routes.Length > 100 || Rules.Select(x => x.Id).Distinct().Count() != Rules.Length || Routes.Select(x => x.Id).Distinct().Count() != Routes.Length)
             throw new ArgumentException("Kural sayısı veya kimlikleri geçersiz.");
@@ -169,20 +187,20 @@ public sealed record MonitorSettings
         if (EscalationRecipients.Length > 0) OperationPolicy.Emails(EscalationRecipients);
         foreach (var l in Licenses)
         {
-            if (l.Id == Guid.Empty || l.Name.Length is < 1 or > 160 || l.RenewalDay is < 1 or > 31) throw new ArgumentException("Lisans ayarları geçersiz.");
+            if (l.Id == Guid.Empty || (string.IsNullOrWhiteSpace(l.Name) || l.Name.Length > 160) || l.RenewalDay is < 1 or > 31) throw new ArgumentException("Lisans ayarları geçersiz.");
             OperationPolicy.Emails(l.Recipients);
         }
         foreach (var d in Digests)
         {
-            if (d.Id == Guid.Empty || d.Name.Length is < 1 or > 160 || d.Hour is < 0 or > 23 || !Enum.IsDefined(d.Weekday) || d.UserIds.Length > 500 || d.Kinds.Any(k => !Enum.IsDefined(k))) throw new ArgumentException("Özet ayarları geçersiz.");
+            if (d.Id == Guid.Empty || (string.IsNullOrWhiteSpace(d.Name) || d.Name.Length > 160) || d.Hour is < 0 or > 23 || !Enum.IsDefined(d.Weekday) || d.UserIds.Length > 500 || d.Kinds.Any(k => !Enum.IsDefined(k))) throw new ArgumentException("Özet ayarları geçersiz.");
             OperationPolicy.Emails(d.Recipients);
         }
         foreach (var r in Rules)
-        if (r.Kind == RuleKind.SecurityUpdate || !Enum.IsDefined(r.Kind) || !Enum.IsDefined(r.Severity) || !Enum.IsDefined(r.Mode) || !Enum.IsDefined(r.Action) || r.WindowMinutes is < 1 or > 10080 || r.WindowMinutes > RawRetentionDays * 1440 || r.Threshold is < 1 or > 100000 || r.CooldownMinutes is < 1 or > 1440 || r.Name.Length is < 1 or > 160 || r.ExcludedUserIds.Length > 500 || r.IncludedUserIds.Length > 500)
+        if (r.Id == Guid.Empty || r.Kind == RuleKind.SecurityUpdate || !Enum.IsDefined(r.Kind) || !Enum.IsDefined(r.Severity) || !Enum.IsDefined(r.Mode) || !Enum.IsDefined(r.Action) || r.WindowMinutes is < 1 or > 10080 || r.WindowMinutes > RawRetentionDays * 1440 || r.Threshold is < 1 or > 100000 || r.CooldownMinutes is < 1 or > 1440 || (string.IsNullOrWhiteSpace(r.Name) || r.Name.Length > 160) || r.ExcludedUserIds.Length > 500 || r.IncludedUserIds.Length > 500)
             throw new ArgumentException("Kural ayarları geçersiz.");
         foreach (var r in Routes)
         {
-            if (r.Recipients.Length is < 1 or > 20 || r.UserIds.Length > 500 || r.Name.Length is < 1 or > 160 || !Enum.IsDefined(r.MinimumSeverity) || r.Kinds.Any(k => !Enum.IsDefined(k)))
+            if (r.Id == Guid.Empty || r.Recipients.Length is < 1 or > 20 || r.UserIds.Length > 500 || (string.IsNullOrWhiteSpace(r.Name) || r.Name.Length > 160) || !Enum.IsDefined(r.MinimumSeverity) || r.Kinds.Any(k => !Enum.IsDefined(k)))
                 throw new ArgumentException("Bildirim kuralı geçersiz.");
             foreach (var email in r.Recipients)
             if (!System.Net.Mail.MailAddress.TryCreate(email, out var parsed) || parsed.Address != email)

@@ -34,7 +34,7 @@ public static class OperationPolicy
     public static DateTimeOffset Utc(DateTime local) => new(TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), Zone));
     public static void Emails(string[] values)
     {
-        if (values.Length is < 1 or > 20 || values.Any(e => !MailAddress.TryCreate(e, out var p) || p.Address != e))
+        if (values == null || values.Length is < 1 or > 20 || values.Any(e => !MailAddress.TryCreate(e, out var p) || p.Address != e))
             throw new ArgumentException("Geçerli 1–20 e-posta alıcısı belirtin.");
     }
     public static DateTime RenewalDate(int year, int month, int day) => new(year, month, Math.Min(day, DateTime.DaysInMonth(year, month)));

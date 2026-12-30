@@ -2,6 +2,7 @@
 # CI-only Windows registration test. Never starts the monitor or sends mail.
 $ErrorActionPreference='Stop'
 if($env:GITHUB_ACTIONS-ne 'true'-or[Environment]::OSVersion.Platform-ne[PlatformID]::Win32NT){throw 'Isolated Windows GitHub runner required.'}
+. (Join-Path $PSScriptRoot 'Verify-Package.ps1')
 . (Join-Path $PSScriptRoot 'Watchdog-Policy.ps1')
 . (Join-Path $PSScriptRoot 'Watchdog-Install.ps1')
 Add-Type -AssemblyName System.Security
@@ -11,6 +12,31 @@ $root=Join-Path ([IO.Path]::GetTempPath()) ('skyart-watchdog-ci-'+[Guid]::NewGui
 New-Item -ItemType Directory $root|Out-Null
 $hadSource=[Diagnostics.EventLog]::SourceExists('SkyartGuardWatchdog')
 try {
+ $trustRoot=Join-Path $root 'trust-boundary'
+ New-Item -ItemType Directory $trustRoot|Out-Null
+ Protect-GuardHealthPath $trustRoot -Directory
+ Assert-GuardTrustedStatePath $trustRoot
+ $fake=Join-Path $trustRoot 'config.dpapi'
+ [IO.File]::WriteAllText($fake,'fake-machine-encrypted-state')
+ Protect-GuardHealthPath $fake
+ Assert-GuardTrustedStatePath $fake
+ $acl=Get-Acl -LiteralPath $fake
+ $users=New-Object Security.Principal.SecurityIdentifier('S-1-5-32-545')
+ $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($users,'Write','Allow')))
+ Set-Acl -LiteralPath $fake -AclObject $acl
+ $rejected=$false;try{Assert-GuardTrustedStatePath $fake}catch{$rejected=$true}
+ Assert $rejected 'reject administrator-owned but user-writable config'
+ Protect-GuardHealthPath $fake
+ $acl=Get-Acl -LiteralPath $fake;$acl.SetOwner([Security.Principal.WindowsIdentity]::GetCurrent().User);Set-Acl -LiteralPath $fake -AclObject $acl
+ $rejected=$false;try{Assert-GuardTrustedStatePath $fake}catch{$rejected=$true}
+ Assert $rejected 'reject non-SYSTEM/non-Administrators owner despite private ACL'
+ Protect-GuardHealthPath $fake
+ $link=Join-Path $root 'state-link'
+ New-Item -ItemType Junction -Path $link -Target $trustRoot|Out-Null
+ $rejected=$false;try{Assert-GuardTrustedStatePath (Join-Path $link 'config.dpapi')}catch{$rejected=$true}
+ Assert $rejected 'reject junction in parent chain'
+ [IO.Directory]::Delete($link)
+ 'Installer ownership/write-permission/junction rejection tests passed.'
  $profile=@{Url='https://localhost:7443/health/ready';SmtpHost='127.0.0.1';SmtpPort=587;SmtpUser='fake';SmtpPassword='fake-ci-only';Sender='test@example.com';Recipients=@('test@example.com');InstallPath=$root}
  Install-GuardWatchdog $profile $root $root $PSScriptRoot
  # Startup isn't triggered by registration and repetition starts a minute later. Disable immediately.

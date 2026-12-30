@@ -9,6 +9,9 @@ if(-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentit
 
 Add-Type -AssemblyName PresentationFramework,System.Windows.Forms,Microsoft.VisualBasic,System.Security
 $data=Join-Path $env:ProgramData 'SkyartGuard'
+. (Join-Path $PSScriptRoot 'Verify-Package.ps1')
+Assert-GuardTrustedStatePath $data
+Assert-GuardTrustedStatePath (Join-Path $data 'config.dpapi')
 $exe=Join-Path $InstallPath 'SkyartGuard.Service.exe'
 if(!(Test-Path -LiteralPath $exe)){throw 'Kurulu Skyart Guard bulunamadı.'}
 function Private-Folder([string]$path) {
